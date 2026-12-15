@@ -19,11 +19,6 @@ export function LoginForm() {
   const [showDemo, setShowDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    router.prefetch("/patient");
-    router.prefetch("/reception");
-    router.prefetch("/doctor");
-  }, [router]);
 
   async function signIn(e: string, p: string) {
     setLoading(true);
@@ -36,7 +31,8 @@ export function LoginForm() {
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok && json.redirect) {
-        router.replace(json.redirect);
+        // Full navigation: never reuse a router cache entry from before the session cookie existed.
+        window.location.assign(json.redirect);
         return;
       }
       setError(res.status === 401 ? "Wrong email or password. Please check and try again." : (json.error ?? "Something went wrong. Please try again."));
