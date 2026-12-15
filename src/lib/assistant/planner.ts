@@ -236,6 +236,11 @@ export async function runAssistant(user: SessionUser, message: string, emit: Emi
         return { content: R.declined(l), card: null };
       }
       case "confirm": {
+        // "the second one" / "11:30 is fine" right after an options card picks a slot (makes a new proposal).
+        if (lastOptions?.length && (intent.optionIndex != null || intent.time)) {
+          const picked = await maybePick();
+          if (picked) return picked;
+        }
         if (!pendingRow) return { content: R.nothingPending(l), card: null };
         await step(emit, "Re-checking the slot before confirming...");
         const r = await confirmProposal(user, pendingRow.id);
@@ -260,7 +265,8 @@ export async function runAssistant(user: SessionUser, message: string, emit: Emi
   async function maybePick(): Promise<Reply | null> {
     if (!lastOptions || lastOptions.length === 0) return null;
     let chosen: SlotOption | undefined;
-    if (intent.optionIndex != null) chosen = lastOptions[intent.optionIndex >= 1 ? intent.optionIndex - 1 : intent.optionIndex];
+    // optionIndex is 0-based (contract with the understanding layer).
+    if (intent.optionIndex != null) chosen = lastOptions[intent.optionIndex];
     if (!chosen && intent.time) {
       chosen = lastOptions.find((o) => {
         const p = clinicParts(new Date(o.startAt));
@@ -275,7 +281,7 @@ export async function runAssistant(user: SessionUser, message: string, emit: Emi
     const doc = docById(o.doctorId)!;
     const start = new Date(o.startAt);
     const parts = clinicParts(start);
-    await step(emit, `Checking ${doc.name}'s availability on ${fmtDay(parts.date)}...`);
+    await step(emit, `Checking ${doc.name}'s availability on ${fmtDayLong(parts.date)}...`);
     if (ctx?.purpose === "RESCHEDULE" && booked.length) {
       const appt = booked.find((a) => a.id === ctx.appointmentId) ?? pickAppt(doc.id) ?? booked[0];
       const c = await checkSlot({ doctorId: doc.id, date: parts.date, time: parts.time, ignoreAppointmentId: appt.id });
@@ -287,7 +293,6 @@ export async function runAssistant(user: SessionUser, message: string, emit: Emi
     return makeProposal(user, { kind: "BOOK", appointmentId: null, doctor: doc, oldStart: null, newStart: c.startAt }, l);
   }
 
-  const fmtDay = fmtDayLong;
 
   function pickAppt(doctorId?: string | null): AppointmentDTO | null {
     if (intent.appointmentId) {
@@ -310,7 +315,7 @@ export async function runAssistant(user: SessionUser, message: string, emit: Emi
     if (!intent.date && !intent.time && lastOptions == null) return { content: R.ask(l, "when"), card: null };
     const date = intent.date ?? op.date;
     const time = intent.time && !intent.sameTime ? intent.time : intent.time ?? op.time;
-    await step(emit, `Checking ${doc.name}'s availability on ${fmtDay(date)}...`);
+    await step(emit, `Checking ${doc.name}'s availability on ${fmtDayLong(date)}...`);
     const c = await checkSlot({ doctorId: doc.id, date, time, ignoreAppointmentId: appt.id });
     if (!c.ok) return reasonReply(l, doc, date, time, c.code, resch(appt.id), emit);
     return makeProposal(user, { kind: "RESCHEDULE", appointmentId: appt.id, doctor: doc, oldStart: old, newStart: c.startAt }, l);
@@ -342,7 +347,7 @@ export async function runAssistant(user: SessionUser, message: string, emit: Emi
     if (!doc) return { content: R.ask(l, "doctor"), card: null };
     if (!intent.date) return { content: R.ask(l, "date"), card: null };
     const date = intent.date;
-    await step(emit, `Checking ${doc.name}'s availability on ${fmtDay(date)}...`);
+    await step(emit, `Checking ${doc.name}'s availability on ${fmtDayLong(date)}...`);
     if (!intent.time) {
       const slots = await freeSlots(doc.id, date);
       const future = slots.filter((s) => s >= now);
