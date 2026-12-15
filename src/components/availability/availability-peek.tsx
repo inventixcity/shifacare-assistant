@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Lock, X } from "lucide-react";
 import { Highlight } from "@/components/ui/highlight";
 
 type State = "free" | "booked" | "past";
@@ -30,6 +31,7 @@ export function AvailabilityPeek({
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
   const [dayDate, setDayDate] = useState<string | null>(null);
+  const [openSlot, setOpenSlot] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -59,10 +61,22 @@ export function AvailabilityPeek({
     return ready.days.find((d) => d.date === dayDate) ?? ready.days.find((d) => d.slots.some((s) => s.state === "free")) ?? ready.days[0] ?? null;
   }, [ready, dayDate]);
   const doc = DOCTORS.find((d) => d.id === doctorId)!;
+  const todayStr = process.env.NEXT_PUBLIC_CLINIC_TODAY;
+  const nowIndex = useMemo(() => {
+    if (!day) return -1;
+    const hasPast = day.slots.some((x) => x.state === "past");
+    if (!hasPast && day.date !== todayStr) return -1;
+    return day.slots.findIndex((x) => x.state !== "past");
+  }, [day, todayStr]);
+  const stepDay = (dir: number) => {
+    if (!ready || !day) return;
+    const i = ready.days.findIndex((d) => d.date === day.date) + dir;
+    if (i >= 0 && i < ready.days.length) { setDayDate(ready.days[i].date); setOpenSlot(null); }
+  };
   const freeCount = day?.slots.filter((s) => s.state === "free").length ?? 0;
 
   return (
-    <section className={`rounded-[28px] border border-line bg-surface p-6 shadow-[0_8px_30px_rgba(15,34,51,0.06)] ${className}`}>
+    <section tabIndex={0} onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); stepDay(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); stepDay(-1); } }} className={`outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-[28px] border border-line bg-surface p-6 shadow-[0_8px_30px_rgba(15,34,51,0.06)] ${className}`}>
       <div className="flex items-baseline justify-between">
         <h3 className="text-base font-semibold text-ink">Live schedule</h3>
         <span className="flex items-center gap-1.5 text-[11px] text-ink-muted">
@@ -108,7 +122,7 @@ export function AvailabilityPeek({
               const on = d.date === day.date;
               const [wd, dn] = d.dayLabel.split(" ");
               return (
-                <button key={d.date} type="button" onClick={() => setDayDate(d.date)} className="relative flex-1 rounded-2xl py-2 text-center">
+                <button key={d.date} type="button" onClick={() => { setDayDate(d.date); setOpenSlot(null); }} className="relative flex-1 rounded-2xl py-2 text-center">
                   {on && (
                     <motion.span
                       layoutId="avail-day-hl"
@@ -132,46 +146,104 @@ export function AvailabilityPeek({
                 exit={reduce ? undefined : { opacity: 0, x: -14 }}
                 transition={{ duration: 0.28, ease: EASE }}
               >
-                <div className="relative max-h-[300px] overflow-y-auto pr-1">
-                  <span className="absolute bottom-2 left-[42px] top-2 w-px bg-line" />
-                  <ul className="space-y-1">
+                <div className="flex h-2 gap-[3px]" aria-hidden>
+                  {day.slots.map((s, i) => (
+                    <motion.span
+                      key={s.startAt}
+                      initial={reduce ? false : { scaleY: 0, opacity: 0 }}
+                      animate={{ scaleY: 1, opacity: s.state === "past" ? 0.35 : 1 }}
+                      transition={{ duration: 0.35, delay: i * 0.03, ease: EASE }}
+                      className={`h-full flex-1 origin-bottom rounded-full ${s.state === "free" ? "bg-mint" : s.state === "booked" ? "bg-primary" : "bg-line"}`}
+                    />
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-ink-soft">
+                  <Highlight tone="mint">{freeCount}</Highlight> of {day.slots.length} free on {day.dayLabel}
+                </p>
+
+                <div className="mt-3 max-h-[420px] overflow-y-auto pr-0.5">
+                  <ul className="space-y-1.5">
                     {day.slots.map((s, i) => {
                       const time = s.label.split(", ")[1];
                       const free = s.state === "free";
-                      const [wd, dn, mn] = day.dayLabel.split(" ");
+                      const open = openSlot === s.startAt;
+                      const sentence = `Book ${doc.full} on ${day.dayLabel} at ${time}`;
                       return (
-                        <li key={s.startAt} className="flex h-7 items-center gap-3">
-                          <span className={`w-9 shrink-0 text-right text-xs tabular-nums ${s.state === "past" ? "text-ink-muted/50" : "text-ink-soft"}`}>{time}</span>
+                        <li key={s.startAt}>
+                          {i === nowIndex && (
+                            <div className="relative -mt-0.5 mb-1.5 flex items-center gap-2" aria-label="Now">
+                              <span className="size-1.5 rounded-full bg-danger" />
+                              <span className="h-px flex-1 bg-danger/60" />
+                              <span className="text-[10px] font-semibold text-danger">Now</span>
+                            </div>
+                          )}
                           <motion.button
                             type="button"
                             disabled={!free}
                             aria-label={`${s.label} — ${s.state}`}
-                            title={`${s.label} — ${s.state}`}
-                            onClick={() => onPick?.(`Book ${doc.full} on ${wd} ${dn} ${mn} at ${time}`)}
-                            initial={reduce ? false : { width: "0%", opacity: 0 }}
-                            animate={{ width: free ? "58%" : s.state === "booked" ? "78%" : "40%", opacity: 1 }}
-                            whileHover={free && !reduce ? { width: "100%" } : undefined}
-                            transition={{ duration: 0.45, delay: i * 0.025, ease: EASE }}
-                            className={`group relative h-5 overflow-hidden rounded-full text-left text-[11px] font-medium ${
+                            onClick={() => setOpenSlot(open ? null : s.startAt)}
+                            initial={reduce ? false : { opacity: 0, scaleX: 0.6 }}
+                            animate={{ opacity: 1, scaleX: 1, height: free && open ? 60 : 44 }}
+                            whileHover={free && !open && !reduce ? { height: 60 } : undefined}
+                            transition={{ duration: 0.35, delay: Math.min(i, 12) * 0.025, ease: EASE }}
+                            style={{ originX: 0 }}
+                            className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3.5 text-left ${
                               free
-                                ? "cursor-pointer bg-mint/25 text-mint-deep hover:bg-mint hover:text-white"
+                                ? "cursor-pointer bg-mint/15 text-mint-deep hover:bg-mint/25"
                                 : s.state === "booked"
-                                  ? "cursor-default bg-[repeating-linear-gradient(135deg,rgba(15,34,51,0.07)_0_4px,transparent_4px_8px)] text-ink-muted"
+                                  ? "cursor-default bg-[repeating-linear-gradient(135deg,rgba(29,111,184,0.12)_0_6px,rgba(29,111,184,0.04)_6px_12px)] text-ink-soft"
                                   : "cursor-default bg-surface-2 text-ink-muted/50"
                             }`}
                           >
-                            <span className="absolute inset-y-0 left-3 flex items-center whitespace-nowrap">
-                              {free ? <span className="opacity-0 transition-opacity duration-200 group-hover:opacity-100">Book {time} →</span> : s.state === "booked" ? "Booked" : ""}
-                            </span>
+                            <span className="w-10 shrink-0 text-sm font-semibold tabular-nums text-ink">{time}</span>
+                            {free ? (
+                              <span className="relative min-w-0 flex-1">
+                                <span className="block text-xs text-mint-deep/60 transition-opacity duration-200 group-hover:opacity-0">Free</span>
+                                <span className="absolute inset-y-0 left-0 flex flex-col justify-center whitespace-nowrap leading-tight opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                                  <span className="text-xs font-semibold">Book this slot</span>
+                                  <span className="text-[11px] text-ink-soft">{doc.full}</span>
+                                </span>
+                              </span>
+                            ) : s.state === "booked" ? (
+                              <span className="flex items-center gap-1.5 text-xs">
+                                <Lock className="size-3.5" /> Booked
+                              </span>
+                            ) : (
+                              <span className="text-xs">Passed</span>
+                            )}
                           </motion.button>
+                          <AnimatePresence initial={false}>
+                            {free && open && (
+                              <motion.div
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.3, ease: EASE }}
+                                className="overflow-hidden"
+                              >
+                                <div className="mt-1.5 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2.5">
+                                  <p className="min-w-0 flex-1 text-xs leading-snug text-ink">
+                                    Book {doc.full} · {s.label}?
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() => { onPick?.(sentence); setOpenSlot(null); }}
+                                    className="shrink-0 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-deep"
+                                  >
+                                    Ask assistant
+                                  </button>
+                                  <button type="button" aria-label="Close" onClick={() => setOpenSlot(null)} className="shrink-0 rounded-lg p-1 text-ink-muted hover:text-ink">
+                                    <X className="size-4" />
+                                  </button>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </li>
                       );
                     })}
                   </ul>
                 </div>
-                <p className="mt-3 text-xs text-ink-soft">
-                  <Highlight tone="mint">{freeCount}</Highlight> of {day.slots.length} free on {day.dayLabel}
-                </p>
               </motion.div>
             </AnimatePresence>
           </div>

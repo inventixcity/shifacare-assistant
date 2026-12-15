@@ -19,9 +19,9 @@ const USERS: { id: string; name: string; role: "PATIENT" | "RECEPTION" | "DOCTOR
 ];
 
 const SEED_APPTS = [
-  { patientId: "bilal", doctorId: "nadia", startAt: new Date("2026-12-17T11:00:00+05:00"), reason: null as string | null },
-  { patientId: "usama", doctorId: "kashif", startAt: new Date("2026-12-16T16:00:00+05:00"), reason: null },
-  { patientId: "rabia", doctorId: "amna", startAt: new Date("2026-12-17T11:00:00+05:00"), reason: "For her child" },
+  { patientId: "bilal", doctorId: "nadia", startAt: new Date("2026-12-17T11:00:00+05:00"), reason: "Fever and dry cough for three days" as string | null },
+  { patientId: "usama", doctorId: "kashif", startAt: new Date("2026-12-16T16:00:00+05:00"), reason: "Tooth sensitivity, routine dental check-up" },
+  { patientId: "rabia", doctorId: "amna", startAt: new Date("2026-12-17T11:00:00+05:00"), reason: "For her child Ayaan (4): vaccination review" },
 ];
 
 let hash: string | null = null;

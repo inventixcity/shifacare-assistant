@@ -15,6 +15,7 @@ import {
   rescheduleAppointment,
 } from "@/lib/clinic/engine";
 import { understand } from "@/lib/assistant/understand";
+import { parseWithRules } from "@/lib/assistant/rules-parser";
 import { R } from "@/lib/assistant/replies";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -203,8 +204,51 @@ export async function runAssistant(user: SessionUser, message: string, emit: Emi
     lastOptions,
   } as Parameters<typeof understand>[0]);
   if (u.notice) emit({ type: "notice", level: "warn", text: u.notice });
-  const intent: Intent = u.intent;
+  let intent: Intent = u.intent;
   const l: Lang = intent.lang ?? langHint ?? "en";
+
+  // Follow-ups: if the assistant just asked for a missing doctor / day / time, merge this answer ("tuesday",
+  // "dr nadia", "4 baje") with what the patient said in the previous turns, so the conversation continues.
+  {
+    const askTexts = new Set(
+      (["en", "roman_urdu"] as Lang[]).flatMap((lg) => (["doctor", "date", "time", "when", "which"] as const).map((w) => R.ask(lg, w))),
+    );
+    const asked = !!lastAssistant && askTexts.has(lastAssistant.content);
+    const continuable = ["unclear", "smalltalk", "book", "check_availability", "reschedule", "cancel"].includes(intent.intent);
+    if (asked && continuable) {
+      // prev is newest-first and includes the message just sent; walk the earlier user turns oldest -> newest.
+      const earlier = prev.filter((m) => m.role === "user").slice(1, 4).reverse();
+      type Carry = Pick<Intent, "intent" | "doctorId" | "date" | "time" | "sameTime" | "appointmentId">;
+      let carry = null as Carry | null;
+      for (const m of earlier) {
+        const p = parseWithRules(m.content, { appointments: all });
+        const actionable = ["book", "check_availability", "reschedule", "cancel"].includes(p.intent);
+        carry = {
+          intent: actionable ? p.intent : carry?.intent ?? p.intent,
+          doctorId: p.doctorId ?? carry?.doctorId ?? null,
+          date: p.date ?? carry?.date ?? null,
+          time: p.time ?? carry?.time ?? null,
+          sameTime: p.sameTime || !!carry?.sameTime,
+          appointmentId: p.appointmentId ?? carry?.appointmentId ?? null,
+        };
+      }
+      const c = carry as Carry | null;
+      if (c) {
+        const base = ["unclear", "smalltalk"].includes(intent.intent)
+          ? (["book", "check_availability", "reschedule", "cancel"].includes(c.intent) ? c.intent : "book")
+          : intent.intent;
+        intent = {
+          ...intent,
+          intent: base as Intent["intent"],
+          doctorId: intent.doctorId ?? c.doctorId,
+          date: intent.date ?? c.date,
+          time: intent.time ?? c.time,
+          sameTime: intent.sameTime || c.sameTime,
+          appointmentId: intent.appointmentId ?? c.appointmentId,
+        };
+      }
+    }
+  }
 
   const reply = await branch();
   const saved = reply.existing ?? (await saveMessage(user.id, "assistant", reply.content, reply.card));

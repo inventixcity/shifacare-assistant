@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarDays, ChevronDown, Download } from "lucide-react";
+import { CalendarDays, ChevronDown } from "lucide-react";
 import { fmtClinicDate, fmtTime } from "@/lib/clinic/time";
+import { PassButton } from "./pass-button";
 import { Highlight } from "@/components/ui/highlight";
 import type { AppointmentDTO } from "@/lib/contracts";
 
@@ -33,6 +34,17 @@ export function AppointmentsPanel({ refreshKey, initial }: { refreshKey: number;
   );
   const first = useRef(true);
 
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick((t) => t + 1);
+    window.addEventListener("sc:appointments-refresh", bump);
+    window.addEventListener("focus", bump);
+    return () => {
+      window.removeEventListener("sc:appointments-refresh", bump);
+      window.removeEventListener("focus", bump);
+    };
+  }, []);
+
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -60,7 +72,7 @@ export function AppointmentsPanel({ refreshKey, initial }: { refreshKey: number;
       off = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refreshKey]);
+  }, [refreshKey, tick]);
 
   const now = Date.now();
   const booked = (items ?? []).filter((a) => a.status === "BOOKED");
@@ -228,13 +240,7 @@ function Hero({ a, oldStart }: { a: AppointmentDTO; oldStart?: string }) {
         >
           Cancel
         </button>
-        <a
-          href={`/api/me/appointments/${a.id}/pass`}
-          download
-          className="ml-auto inline-flex items-center gap-1.5 text-ink-muted underline-offset-4 transition-colors hover:text-primary hover:underline"
-        >
-          <Download className="size-3.5" /> Download pass (PDF)
-        </a>
+        <PassButton id={a.id} className="ml-auto text-ink-muted" />
       </div>
     </motion.div>
   );

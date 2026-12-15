@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import {
+  AnimatePresence,
   motion,
   useMotionValueEvent,
   useScroll,
@@ -131,17 +132,14 @@ function Nav() {
       className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-3"
     >
       <motion.nav
-        layout
-        transition={spring}
-        style={{ borderRadius: 9999 }}
-        className={`pointer-events-auto relative mt-3 flex w-full items-center justify-between gap-3 overflow-hidden border border-[rgba(14,34,51,0.1)] bg-[#FFFFFF] shadow-[0_8px_30px_rgba(14,34,51,0.08)] ${
-          small ? "h-[52px] max-w-3xl pl-4 pr-1.5" : "h-14 max-w-5xl pl-5 pr-2"
+        className={`pointer-events-auto relative mt-3 flex w-auto max-w-[calc(100vw-32px)] items-center justify-between gap-4 overflow-hidden rounded-full border border-[rgba(14,34,51,0.1)] bg-[#FFFFFF] shadow-[0_8px_30px_rgba(14,34,51,0.08)] transition-[height,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          small ? "h-[50px] pl-4 pr-1.5" : "h-14 pl-5 pr-2"
         }`}
       >
-        <motion.div layout="position">
+        <div className="shrink-0">
           <Link href="/"><Logo /></Link>
-        </motion.div>
-        <motion.div layout="position" className="hidden items-center gap-1 md:flex">
+        </div>
+        <div className="hidden min-w-0 items-center gap-1 md:flex">
           {NAV.map((n) => (
             <a key={n.id} href={`#${n.id}`} className="group relative whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-[#3B4E5E] transition-colors hover:text-[#0E2233]">
               {active === n.id && (
@@ -153,16 +151,29 @@ function Nav() {
               </span>
             </a>
           ))}
-        </motion.div>
-        <motion.div layout="position" className="flex items-center gap-2">
-          <span className="hidden whitespace-nowrap text-xs font-medium text-[#3B4E5E] min-[1200px]:block">Clinic date <Highlight tone="amber">Tue 15 Dec 2026</Highlight></span>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <AnimatePresence initial={false}>
+            {!small && (
+              <motion.span
+                key="date"
+                initial={{ opacity: 0, width: 0 }}
+                animate={{ opacity: 1, width: "auto" }}
+                exit={{ opacity: 0, width: 0 }}
+                transition={{ duration: 0.25, ease: EASE }}
+                className="hidden overflow-hidden whitespace-nowrap text-xs font-medium text-[#3B4E5E] min-[1200px]:block"
+              >
+                Clinic date <Highlight tone="amber">Tue 15 Dec 2026</Highlight>
+              </motion.span>
+            )}
+          </AnimatePresence>
           <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
             <Link href="/login">Sign in</Link>
           </Button>
           <Button asChild variant="primary" size="sm">
             <Link href="/login">Open the assistant</Link>
           </Button>
-        </motion.div>
+        </div>
         <motion.div style={{ scaleX: bar }} className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-[#FF7A59]" />
       </motion.nav>
     </motion.header>
@@ -278,8 +289,24 @@ export function Landing() {
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lenis = reduced ? null : new Lenis({ anchors: true, lerp: 0.1, autoRaf: true });
-    return () => lenis?.destroy();
+    const lenis = reduced ? null : new Lenis({ lerp: 0.1, autoRaf: true });
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const a = (e.target as HTMLElement).closest("a");
+      const href = a?.getAttribute("href");
+      if (!a || !href || !href.startsWith("#") || href.length < 2) return;
+      const el = document.getElementById(href.slice(1));
+      if (!el) return;
+      e.preventDefault();
+      if (lenis) lenis.scrollTo(el, { offset: -70 });
+      else el.scrollIntoView({ behavior: "auto" });
+      history.replaceState(null, "", href);
+    };
+    document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("click", onClick);
+      lenis?.destroy();
+    };
   }, []);
 
   return (

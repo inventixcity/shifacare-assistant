@@ -102,10 +102,18 @@ export function ReceptionDashboard({
   const [date, setDate] = useState("");
   const [status, setStatus] = useState("");
   const [boardDoc, setBoardDoc] = useState(doctors[0]?.id ?? "");
+  const [emails, setEmails] = useState<Record<string, string>>({});
   const [dlg, setDlg] = useState<DialogMode>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/patients", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((p: { id: string; email: string }[]) => setEmails(Object.fromEntries(p.map((x) => [x.id, x.email]))))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const read = () => {
@@ -253,12 +261,13 @@ export function ReceptionDashboard({
                             className={`absolute inset-y-3 left-0 w-1 rounded-full bg-coral transition-opacity duration-1000 ${appts.flash.has(a.id) ? "opacity-100" : "opacity-0"}`}
                           />
                           {a.patientName}
+                          {emails[a.patientId] && <span className="block text-xs font-normal text-ink-muted">{emails[a.patientId]}</span>}
                         </td>
                         <td className="px-4 py-5">{a.doctorName}</td>
                         <td className="px-4 py-5">{fmtDayLong(p.date)}</td>
                         <td className="px-4 py-5 font-mono">{fmtTime(new Date(a.startAt))}</td>
                         <td className="px-4 py-5"><StatusPill status={a.status} /></td>
-                        <td className="px-4 py-5 text-ink-soft">{a.reason ?? "—"}</td>
+                        <td className="px-4 py-5 text-ink-soft">{a.reason?.trim() ? a.reason : <span className="text-ink-muted">General consultation</span>}</td>
                         <td className="whitespace-nowrap px-4 py-5 text-right text-sm">
                           {a.status === "BOOKED" && (
                             <>

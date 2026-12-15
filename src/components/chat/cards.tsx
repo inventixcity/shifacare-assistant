@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, Download, CalendarCheck, CalendarX, Phone, Siren, CheckCircle2, XCircle } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarX, Phone, Siren, CheckCircle2, XCircle } from "lucide-react";
 import { Highlight } from "@/components/ui/highlight";
+import { PassButton } from "./pass-button";
 import { Button } from "@/components/ui/button";
 import { fmtFull, fmtShort } from "@/lib/clinic/time";
 import type { AppointmentDTO, Card, ChatMessageDTO } from "@/lib/contracts";
@@ -108,13 +109,7 @@ export function MessageCard({
                   <span className="block font-semibold">{fmtFull(new Date(card.appointment.startAt))}</span>
                 )}
                 {card.kind !== "CANCEL" && (
-                  <a
-                    href={`/api/me/appointments/${card.appointment.id}/pass`}
-                    download
-                    className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline-offset-4 transition-colors hover:text-coral-deep hover:underline"
-                  >
-                    <Download className="size-3.5" /> Download pass (PDF)
-                  </a>
+                  <PassButton id={card.appointment.id} className="mt-1.5" />
                 )}
               </div>
             )}

@@ -40,14 +40,14 @@ export function AppHeader({ user }: { user: SessionUser }) {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      router.push("/login");
-      router.refresh();
+      router.replace("/login");
     }
   }
 
   function go(i: number, id: string) {
     setActive(i);
-    window.location.hash = id;
+    history.replaceState(null, "", "#" + id);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -58,10 +58,9 @@ export function AppHeader({ user }: { user: SessionUser }) {
       className="sticky top-0 z-40 px-3 pt-3 sm:px-6"
     >
       <motion.div
-        layout
-        animate={{ scale: condensed ? 0.97 : 1 }}
-        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className={`relative mx-auto flex max-w-6xl items-center gap-3 py-2 overflow-hidden rounded-full border border-line bg-surface/[0.92] px-3 transition-shadow duration-300 sm:px-4 ${
+        className={`relative mx-auto flex w-auto max-w-[min(72rem,calc(100vw-32px))] items-center gap-3 overflow-hidden rounded-full border border-line bg-surface/[0.92] px-3 transition-[padding,box-shadow] duration-300 sm:px-4 ${
+          condensed ? "py-1" : "py-2"
+        } ${
           condensed ? "shadow-[0_10px_34px_rgba(14,34,51,0.12)]" : "shadow-[0_4px_18px_rgba(14,34,51,0.05)]"
         }`}
       >
@@ -76,7 +75,7 @@ export function AppHeader({ user }: { user: SessionUser }) {
           </motion.span>
         </div>
 
-        <nav className="relative ml-1 hidden items-center gap-0.5 lg:flex" aria-label="Sections">
+        <nav className="relative ml-1 hidden min-w-0 items-center gap-0.5 lg:flex" aria-label="Sections">
           {links.map((l, i) => (
             <button
               key={l.id}
@@ -96,9 +95,9 @@ export function AppHeader({ user }: { user: SessionUser }) {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <ClinicDate className="hidden md:inline-flex" />
-          <span className="hidden text-xs font-medium text-ink-muted sm:inline">{user.role.charAt(0) + user.role.slice(1).toLowerCase()}</span>
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          {condensed ? null : <ClinicDate className="hidden md:inline-flex" />}
+          <span className={`${condensed ? "hidden" : "hidden sm:inline"} text-xs font-medium text-ink-muted`}>{user.role.charAt(0) + user.role.slice(1).toLowerCase()}</span>
           <div className="flex items-center gap-2">
             <span className="grid size-9 cursor-default place-items-center rounded-full bg-ink text-xs font-bold text-white" title={user.name}>
               {initials(user.name)}

@@ -139,8 +139,10 @@ export async function understand(inp: UnderstandInput): Promise<UnderstandResult
   // slow model. The language model is used for the phrasing the parser cannot place.
   const quick = rules();
   const confident =
-    ["confirm", "decline", "cancel", "list_appointments", "list_doctors"].includes(quick.intent) ||
-    (["book", "reschedule", "check_availability"].includes(quick.intent) && (quick.date !== null || quick.time !== null || quick.sameTime));
+    ["confirm", "decline", "cancel", "list_appointments", "list_doctors", "book", "check_availability", "reschedule"].includes(quick.intent) ||
+    (["book", "reschedule", "check_availability"].includes(quick.intent) && (quick.date !== null || quick.time !== null || quick.sameTime)) ||
+    // a bare answer to a follow-up question ("tuesday", "dr nadia", "4 baje"): the planner merges it with context
+    (quick.intent === "unclear" && (quick.date !== null || quick.time !== null || quick.doctorId !== null));
   if (confident) return { intent: quick, source: "rules" };
 
   try {
