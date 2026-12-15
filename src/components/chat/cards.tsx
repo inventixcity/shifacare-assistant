@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowRight, CalendarCheck, CalendarX, Phone, Siren, CheckCircle2, XCircle } from "lucide-react";
+import { ArrowRight, Download, CalendarCheck, CalendarX, Phone, Siren, CheckCircle2, XCircle } from "lucide-react";
 import { Highlight } from "@/components/ui/highlight";
 import { Button } from "@/components/ui/button";
 import { fmtFull, fmtShort } from "@/lib/clinic/time";
@@ -107,6 +107,15 @@ export function MessageCard({
                 {card.kind !== "CANCEL" && (
                   <span className="block font-semibold">{fmtFull(new Date(card.appointment.startAt))}</span>
                 )}
+                {card.kind !== "CANCEL" && (
+                  <a
+                    href={`/api/me/appointments/${card.appointment.id}/pass`}
+                    download
+                    className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline-offset-4 transition-colors hover:text-coral-deep hover:underline"
+                  >
+                    <Download className="size-3.5" /> Download pass (PDF)
+                  </a>
+                )}
               </div>
             )}
           </div>
@@ -137,6 +146,17 @@ function ConfirmCard({
   const [err, setErr] = useState("");
   const [local, setLocal] = useState<null | "CONFIRMED" | "DISCARDED" | "FAILED">(null);
   const status = local ?? card.status;
+  const [stepIdx, setStepIdx] = useState(0);
+  const steps =
+    busy === "discard"
+      ? ["Leaving everything as it is..."]
+      : ["Re-checking the slot...", "Saving your appointment...", "Updating reception..."];
+  useEffect(() => {
+    if (!busy) return;
+    setStepIdx(0);
+    const t = setInterval(() => setStepIdx((i) => i + 1), 600);
+    return () => clearInterval(t);
+  }, [busy]);
   const act = async (a: "confirm" | "discard") => {
     setBusy(a);
     setErr("");
@@ -187,16 +207,50 @@ function ConfirmCard({
             className="relative flex-1 rounded-2xl border-2 border-mint bg-mint/15 px-4 py-3"
           >
             <div className="font-mono text-[10px] uppercase tracking-wider text-mint-deep">{card.oldStart ? "Moves to" : "Booking"}</div>
-            <div className="text-sm font-semibold text-mint-deep"><Highlight tone="mint">{fmtFull(new Date(card.newStart))}</Highlight></div>
+            <div className="text-sm font-semibold text-ink no-underline"><Highlight tone="mint">{fmtFull(new Date(card.newStart))}</Highlight></div>
           </motion.div>
         )}
       </div>
-      {status === "PENDING" ? (
+      {status === "PENDING" && busy ? (
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-4"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="relative h-2.5 overflow-hidden rounded-full bg-surface-2">
+            <div className="absolute inset-y-0 left-0 w-full origin-left rounded-full bg-primary/80 transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ transform: `scaleX(${Math.min(0.92, (Math.min(stepIdx, steps.length - 1) + 1) / steps.length * 0.9)})` }} />
+            <div className="absolute inset-y-0 left-0 w-1/3 animate-[sc-bar_1.2s_cubic-bezier(0.22,1,0.36,1)_infinite] bg-gradient-to-r from-transparent via-white/70 to-transparent" />
+          </div>
+          <ul className="mt-3 space-y-1.5">
+            {steps.map((st, i) => {
+              const cur = Math.min(stepIdx, steps.length - 1);
+              if (i > cur) return null;
+              const done = i < cur;
+              return (
+                <motion.li
+                  key={st}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className={`flex items-center gap-2 text-sm ${done ? "text-ink-muted" : "font-medium text-ink"}`}
+                >
+                  {done ? <CheckCircle2 className="size-4 text-mint" /> : <span className="size-2.5 animate-pulse rounded-full bg-coral" />}
+                  {st}
+                </motion.li>
+              );
+            })}
+          </ul>
+          <style>{`@keyframes sc-bar{from{transform:translateX(-100%)}to{transform:translateX(300%)}}`}</style>
+        </motion.div>
+      ) : status === "PENDING" ? (
         <div className="mt-4 flex gap-2">
-          <Button variant="primary" size="md" disabled={!!busy} onClick={() => act("confirm")}>
-            {busy === "confirm" ? "Confirming..." : "Confirm"}
+          <Button variant="primary" size="md" onClick={() => act("confirm")}>
+            Confirm
           </Button>
-          <Button variant="secondary" size="md" disabled={!!busy} onClick={() => act("discard")}>
+          <Button variant="secondary" size="md" onClick={() => act("discard")}>
             Cancel
           </Button>
         </div>

@@ -32,7 +32,8 @@ export function Steps() {
           <h2 className="text-4xl font-bold leading-tight tracking-tight text-ink md:text-5xl">
             Four steps, <Highlight tone="mint">one sentence</Highlight>
           </h2>
-          <div className="relative mt-8 aspect-[4/5] w-full max-w-md overflow-hidden rounded-[28px] bg-surface-2">
+          <div className="splash splash-alt mt-8 aspect-[4/5] w-full max-w-md">
+          <div className="splash-shape relative h-full w-full bg-surface-2">
             {STEPS.map((s, i) => (
               <motion.div
                 key={s.img}
@@ -44,6 +45,7 @@ export function Steps() {
                 <Image src={s.img} alt={s.alt} fill sizes="(min-width: 768px) 440px, 90vw" className="object-cover" priority={i === 0} />
               </motion.div>
             ))}
+          </div>
           </div>
         </div>
 

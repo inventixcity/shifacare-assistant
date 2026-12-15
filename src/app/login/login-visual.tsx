@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/brand/logo";
 import { WaveText } from "@/components/effects/wave-text";
 
 const LoginScene = dynamic(() => import("./login-scene"), { ssr: false });
@@ -17,14 +18,7 @@ export function LoginVisual() {
       <div className="relative h-full min-h-[calc(100svh-2rem)] overflow-hidden rounded-[32px] bg-gradient-to-b from-[#EAF4F8] to-[#F3F7F8]">
         {ready ? <LoginScene /> : null}
 
-        <div className="absolute top-7 left-8 z-10 flex items-center gap-2.5 text-ink">
-          <span className="grid size-10 place-items-center rounded-full bg-primary text-white">
-            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </span>
-          <span className="text-lg font-extrabold tracking-tight">ShifaCare</span>
-        </div>
+        <Logo className="absolute top-7 left-8 z-10" />
 
         <div className="pointer-events-auto absolute inset-x-0 bottom-0 h-[34%] overflow-hidden">
         <WaveText

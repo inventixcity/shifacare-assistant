@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarDays, ChevronDown } from "lucide-react";
+import { CalendarDays, ChevronDown, Download } from "lucide-react";
 import { fmtClinicDate, fmtTime } from "@/lib/clinic/time";
 import { Highlight } from "@/components/ui/highlight";
 import type { AppointmentDTO } from "@/lib/contracts";
@@ -228,6 +228,13 @@ function Hero({ a, oldStart }: { a: AppointmentDTO; oldStart?: string }) {
         >
           Cancel
         </button>
+        <a
+          href={`/api/me/appointments/${a.id}/pass`}
+          download
+          className="ml-auto inline-flex items-center gap-1.5 text-ink-muted underline-offset-4 transition-colors hover:text-primary hover:underline"
+        >
+          <Download className="size-3.5" /> Download pass (PDF)
+        </a>
       </div>
     </motion.div>
   );

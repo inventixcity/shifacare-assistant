@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import type { SessionUser } from "@/lib/contracts";
 import { ClinicDate } from "./clinic-date";
@@ -64,13 +65,8 @@ export function AppHeader({ user }: { user: SessionUser }) {
           condensed ? "shadow-[0_10px_34px_rgba(14,34,51,0.12)]" : "shadow-[0_4px_18px_rgba(14,34,51,0.05)]"
         }`}
       >
-        <div className="flex items-center gap-2.5 pl-1">
-          <span className="relative grid size-9 place-items-center rounded-full bg-gradient-to-br from-primary to-mint text-white">
-            <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-surface bg-coral" />
-          </span>
+        <div className="logo-hover flex items-center gap-2.5 pl-1">
+          <LogoMark className="size-9 shrink-0" />
           <motion.span
             animate={{ width: condensed ? 0 : "auto", opacity: condensed ? 0 : 1 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}

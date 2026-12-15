@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Highlight } from "@/components/ui/highlight";
 import { Steps } from "./steps";
 import { Doctors } from "./doctors";
+import { Logo } from "@/components/brand/logo";
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 
@@ -88,8 +89,10 @@ function Reveal({ children, delay = 0, className = "" }: { children: React.React
 
 function Photo({ src, alt, ratio, sizes, className = "" }: { src: string; alt: string; ratio: string; sizes: string; className?: string }) {
   return (
-    <div className={`relative overflow-hidden rounded-[28px] border border-[rgba(14,34,51,0.1)] bg-[#E8F1F3] ${ratio} ${className}`}>
-      <Image src={`/images/${src}.webp`} alt={alt} fill sizes={sizes} className="object-cover" />
+    <div className={`splash ${ratio} ${className}`}>
+      <div className="splash-shape relative h-full w-full bg-[#E8F1F3]">
+        <Image src={`/images/${src}.webp`} alt={alt} fill sizes={sizes} className="splash-img object-cover" />
+      </div>
     </div>
   );
 }
@@ -136,12 +139,7 @@ function Nav() {
         }`}
       >
         <motion.div layout="position">
-          <Link href="/" className="flex items-center gap-2 text-[17px] font-extrabold tracking-tight">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-[#1D6FB8] text-white">
-              <Plus size={16} strokeWidth={3} />
-            </span>
-            ShifaCare
-          </Link>
+          <Link href="/"><Logo /></Link>
         </motion.div>
         <motion.div layout="position" className="hidden items-center gap-1 md:flex">
           {NAV.map((n) => (
@@ -375,7 +373,7 @@ export function Landing() {
         <footer className="border-t border-[rgba(14,34,51,0.1)] bg-white">
           <div className={`${container} grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4`}>
             <div>
-              <p className="text-lg font-extrabold">ShifaCare</p>
+              <Logo />
               <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#3B4E5E]">Booking a clinic visit should take one sentence, in the language you think in.</p>
             </div>
             <div>
