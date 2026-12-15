@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, RotateCw, Send, Info } from "lucide-react";
+import { AlertTriangle, RotateCw, Send, Info, Sparkles } from "lucide-react";
 import type { ChatMessageDTO } from "@/lib/contracts";
 import { streamChat } from "./ndjson";
 import { StatusLine } from "./status-line";
@@ -94,64 +94,107 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
   }, [send]);
 
   return (
-    <section className="flex h-[calc(100dvh-170px)] min-h-[460px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_8px_30px_rgba(15,34,51,0.06)] lg:h-[calc(100dvh-110px)]">
+    <section className="relative flex h-[calc(100dvh-170px)] min-h-[480px] flex-col overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_8px_30px_rgba(15,34,51,0.06)] lg:h-[calc(100dvh-110px)]">
       <AnimatePresence>
         {notice && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden bg-amber/20"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="mx-4 mt-3 flex items-center gap-2 rounded-full bg-amber/20 px-4 py-2 text-xs text-ink"
           >
-            <div className="flex items-center gap-2 px-4 py-2 text-xs text-ink">
-              <Info className="size-3.5 shrink-0" /> {notice.text}
-            </div>
+            <Info className="size-3.5 shrink-0" /> {notice.text}
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-5">
+      <div className="flex-1 space-y-4 overflow-y-auto px-3 py-5 sm:px-6">
         {loaded && items.length === 0 && !busy && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="py-10 text-center">
-            <div className="text-lg font-semibold text-ink">Assalam o Alaikum, {firstName}</div>
-            <p className="mt-1 text-sm text-ink-muted">Book, move or cancel an appointment in plain English or Roman Urdu.</p>
-          </motion.div>
+          <div className="flex flex-col items-center px-2 py-10 text-center">
+            <motion.div
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+              className="mb-4 grid size-14 place-items-center rounded-full bg-primary text-white shadow-[0_8px_30px_rgba(29,111,184,0.35)]"
+            >
+              <Sparkles className="size-6" />
+            </motion.div>
+            <motion.h2
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.12, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="text-2xl font-bold text-ink sm:text-3xl"
+            >
+              Assalam o Alaikum, <span className="text-coral">{firstName}</span>
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.25, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-2 max-w-md text-sm text-ink-muted"
+            >
+              Book, move or cancel an appointment in plain English or Roman Urdu. Try one of these.
+            </motion.p>
+            <div className="mt-6 flex max-w-xl flex-wrap justify-center gap-2">
+              {SUGGESTIONS.map((s, i) => (
+                <motion.button
+                  key={s}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.35 + i * 0.07, ease: [0.22, 1, 0.36, 1] }}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => send(s)}
+                  className="rounded-full border border-line bg-surface px-4 py-2 text-sm text-ink-soft transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-white"
+                >
+                  {s}
+                </motion.button>
+              ))}
+            </div>
+          </div>
         )}
         {items.map((it) =>
           it.kind === "error" ? (
-            <motion.div key={it.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex">
-              <div className="max-w-[85%] rounded-2xl rounded-bl-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-ink">
+            <motion.div key={it.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-2.5">
+              <Avatar />
+              <div className="max-w-[85%] rounded-[24px] rounded-tl-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-ink">
                 <div className="flex items-center gap-2 font-medium text-danger">
                   <AlertTriangle className="size-4" /> {it.text}
                 </div>
                 <button
                   onClick={() => send(it.retry)}
                   disabled={busy}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-primary hover:bg-surface-2"
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-ink hover:text-white"
                 >
                   <RotateCw className="size-3" /> Retry
                 </button>
               </div>
             </motion.div>
+          ) : it.m.role === "user" ? (
+            <motion.div
+              key={it.m.id}
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 340, damping: 26 }}
+              className="flex justify-end"
+            >
+              <div className="max-w-[85%] whitespace-pre-wrap rounded-[24px] rounded-br-md bg-primary px-4 py-2.5 text-sm leading-relaxed text-white shadow-[0_4px_14px_rgba(29,111,184,0.25)] sm:max-w-[75%]">
+                {it.m.content}
+              </div>
+            </motion.div>
           ) : (
             <motion.div
               key={it.m.id}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className={`flex flex-col ${it.m.role === "user" ? "items-end" : "items-start"}`}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="flex gap-2.5"
             >
-              <div
-                className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed sm:max-w-[80%] ${
-                  it.m.role === "user"
-                    ? "rounded-br-md bg-primary text-white"
-                    : "rounded-bl-md bg-surface-2 text-ink"
-                }`}
-              >
-                {it.m.content}
-              </div>
-              {it.m.card && (
-                <div className="w-full max-w-[92%] sm:max-w-[80%]">
+              <Avatar />
+              <div className="min-w-0 max-w-[88%] sm:max-w-[78%]">
+                <div className="whitespace-pre-wrap rounded-[24px] rounded-tl-md border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-ink shadow-[0_4px_20px_rgba(15,34,51,0.05)]">
+                  {it.m.content}
+                </div>
+                {it.m.card && (
                   <MessageCard
                     card={it.m.card}
                     isLatest={it.m.id === lastMsgId && !busy}
@@ -161,30 +204,39 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
                       if (changed) onAppointmentsChanged();
                     }}
                   />
-                </div>
-              )}
+                )}
+              </div>
             </motion.div>
           ),
         )}
-        <AnimatePresence>{busy && <StatusLine key="status" steps={steps} />}</AnimatePresence>
+        <AnimatePresence>
+          {busy && (
+            <div className="flex gap-2.5">
+              <Avatar />
+              <StatusLine key="status" steps={steps} />
+            </div>
+          )}
+        </AnimatePresence>
         <div ref={endRef} />
       </div>
 
-      <div className="border-t border-line bg-bg/60 p-3">
-        <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              disabled={busy}
-              onClick={() => send(s)}
-              className="shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-ink-soft transition hover:border-primary/40 hover:text-primary disabled:opacity-50"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
+      <div className="p-3 sm:px-5 sm:pb-4">
+        {items.length > 0 && (
+          <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                disabled={busy}
+                onClick={() => send(s)}
+                className="shrink-0 rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs text-ink-soft transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-white disabled:opacity-50"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
         <form
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 pl-5 shadow-[0_8px_30px_rgba(15,34,51,0.10)] transition focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15"
           onSubmit={(e) => {
             e.preventDefault();
             send(input);
@@ -194,19 +246,28 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Type your request, e.g. kal 4 baje appointment chahiye"
-            className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="h-10 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
           />
           <VoiceButton onText={(t) => setInput((v) => (v ? v + " " : "") + t)} />
-          <button
+          <motion.button
+            whileTap={{ scale: 0.92 }}
             type="submit"
             disabled={busy || !input.trim()}
             aria-label="Send"
-            className="grid size-10 place-items-center rounded-xl bg-primary text-white transition hover:bg-primary-deep disabled:opacity-40"
+            className="grid size-11 place-items-center rounded-full bg-coral text-white transition-colors hover:bg-coral-deep disabled:opacity-40"
           >
             <Send className="size-4" />
-          </button>
+          </motion.button>
         </form>
       </div>
     </section>
+  );
+}
+
+function Avatar() {
+  return (
+    <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-mint text-white shadow-sm">
+      <Sparkles className="size-4" />
+    </span>
   );
 }

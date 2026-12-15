@@ -53,7 +53,7 @@ export function LoginForm() {
         className="w-full max-w-md"
       >
         <ClinicDate />
-        <h2 className="mt-5 text-3xl font-extrabold tracking-tight">Welcome back</h2>
+        <h2 className="mt-5 text-4xl font-extrabold tracking-tight">Welcome <span className="text-coral-deep">back</span></h2>
         <p className="mt-1.5 text-sm text-ink-soft">Sign in to manage appointments at ShifaCare Family Clinic.</p>
 
         <form
@@ -72,7 +72,7 @@ export function LoginForm() {
             <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" aria-invalid={!!error} />
           </div>
           {error ? (
-            <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} role="alert" className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/5 px-3 py-2.5 text-sm text-danger">
+            <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} role="alert" className="flex items-start gap-2 rounded-[20px] border border-danger/30 bg-danger/5 px-3 py-2.5 text-sm text-danger">
               <AlertCircle className="mt-0.5 size-4 shrink-0" /> {error}
             </motion.div>
           ) : null}

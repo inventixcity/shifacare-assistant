@@ -173,3 +173,19 @@ accounts (click to fill + sign in). Beautiful split layout with a small animated
 (no CSP that blocks fonts/models). README.md: team name/members placeholders, stack, features, setup/run commands,
 env var names, demo logins table, live link + video link placeholders, architecture (AI decides, backend enforces),
 known limitations.
+
+## DESIGN V2 (supersedes the design section above) — judged on UI, zero compromise. Freeze 11:35.
+Palette (light, airy, balanced): bg #F3F7F8, surface #FFFFFF, surface-2 #E8F1F3, ink #0E2233, ink-soft #3B4E5E,
+ink-muted #5F7282, primary (ocean) #1D6FB8, primary-deep #145392, mint #2FB89B, mint-deep #1F8F78,
+NEW contrast accent CORAL #FF7A59 / coral-deep #E85D3C (token `coral`, `coral-deep`) — use for focal highlights,
+hover fills, "new/changed" markers, the key word in headlines, live dots. amber #F2B53B, danger #D64545, line ink/12%.
+Buttons: border-radius 50px (rounded-full) everywhere. Hover = FILL ANIMATION: an inner layer wipes/expands from the
+left (or grows as a circle from the pointer position) over 350ms cubic-bezier(0.22,1,0.36,1), text colour flips;
+primary: ocean -> fill ink #0E2233; secondary: white + ink outline -> fill ink, text white; mint -> fill mint-deep;
+coral -> fill coral-deep; ghost -> fill surface-2. Press: translateY(1px). Inputs/chips also rounded-full;
+cards rounded-[28px]. Motion: only transform/opacity, 60fps, spring/ease [0.22,1,0.36,1], honour reduced motion.
+Nav: creative + animated: floating pill nav, glass-free (solid white 92% + hairline), animated active indicator
+(motion `layoutId` pill sliding between links), shrinks/condenses on scroll, scroll progress bar in coral,
+magnetic hover on CTA, live clinic-date chip with pulsing coral dot.
+Live wave: `@/components/effects/wave-text` (`WaveText`, interactive canvas water that keeps moving and ripples
+under the pointer). Restyle it to the palette via its CSS (src/components/effects/wave-text/wave-text.css).

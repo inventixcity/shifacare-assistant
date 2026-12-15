@@ -4,9 +4,9 @@ Book, move and cancel clinic appointments in plain English or Roman Urdu. The AI
 
 - Team name: TODO
 - Members: TODO
-- Live demo: TODO
+- Live demo: https://shifacare-assistant.vercel.app
 - Demo video: TODO
-- GitHub repository: TODO
+- GitHub repository: https://github.com/inventixcity/shifacare-assistant
 
 ## Stack
 
@@ -22,6 +22,10 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, motion, Radix UI,
 - Doctor view: own schedule.
 - Offline rule-based fallback when AI providers are unavailable.
 - Fixed clinic clock: Tue 15 Dec 2026, Asia/Karachi.
+
+## Design
+
+Light ocean / mint palette with a coral accent, pill buttons with a fill-on-hover animation, an interactive live wave on the sign-in screen, a 3D landing page, and real photography from Unsplash.
 
 ## Architecture: AI understands, backend decides and enforces
 

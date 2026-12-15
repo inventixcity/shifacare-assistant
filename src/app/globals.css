@@ -1,16 +1,18 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-bg: #f4f8f8;
+  --color-bg: #f3f7f8;
   --color-surface: #ffffff;
-  --color-surface-2: #eaf2f3;
-  --color-ink: #0f2233;
+  --color-surface-2: #e8f1f3;
+  --color-ink: #0e2233;
   --color-ink-soft: #3b4e5e;
   --color-ink-muted: #5f7282;
   --color-primary: #1d6fb8;
-  --color-primary-deep: #155a96;
-  --color-mint: #34b39a;
-  --color-mint-deep: #23927d;
+  --color-primary-deep: #145392;
+  --color-mint: #2fb89b;
+  --color-mint-deep: #1f8f78;
+  --color-coral: #ff7a59;
+  --color-coral-deep: #e85d3c;
   --color-amber: #f2b53b;
   --color-danger: #d64545;
   --color-line: rgb(15 34 51 / 0.12);
@@ -23,6 +25,13 @@
 
 :root {
   color-scheme: light;
+  /* Variables read by the live wave effect, mapped to the ocean / mint / coral palette. */
+  --paper: #f3f7f8;
+  --ink: #0e2233;
+  --ink-soft: #1d6fb8;
+  --vermilion: #ff7a59;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -97,4 +106,11 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Live wave water: light ocean front wave over a mint back wave, coral crest line (no dark navy). */
+.wave-text-water {
+  --ink: #1d6fb8;
+  --ink-soft: #6ccfb8;
+  --vermilion: #ff7a59;
 }

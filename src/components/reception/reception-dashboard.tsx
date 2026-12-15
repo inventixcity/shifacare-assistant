@@ -3,17 +3,19 @@
 import { RaceTest } from "@/components/race/race-test";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { RotateCcw, CalendarDays } from "lucide-react";
+import { RotateCcw, CalendarDays, CalendarPlus, CalendarClock, CalendarX2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { addDays, clinicParts, fmtClinicDate, fmtDayLong, fmtShort, fmtTime, isoWeekday, CLINIC_TODAY } from "@/lib/clinic/time";
 import type { AppointmentDTO, ChangeLogDTO, DoctorDTO } from "@/lib/contracts";
 import { usePoll } from "./use-poll";
-import { LiveDot, StatusPill } from "./ui-bits";
+import { CountUp, Initials, LiveDot, StatusPill } from "./ui-bits";
 
 const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const card = "rounded-2xl border border-line bg-surface shadow-[0_8px_30px_rgba(15,34,51,0.06)]";
+const EASE = [0.22, 1, 0.36, 1] as const;
+const card = "rounded-[28px] border border-line bg-surface shadow-[0_8px_30px_rgba(15,34,51,0.06)]";
 const selectCls =
-  "h-10 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary";
+  "h-10 cursor-pointer rounded-full border border-line bg-surface px-4 text-sm text-ink outline-none transition-colors hover:bg-surface-2 focus:border-primary";
+const TONES = ["primary", "mint", "coral"] as const;
 
 function workingDays(from: string, n: number): string[] {
   const out: string[] = [];
@@ -25,16 +27,98 @@ function workingDays(from: string, n: number): string[] {
 }
 
 function chipLabel(date: string) {
-  const [, m, d] = date.split("-").map(Number);
+  const d = Number(date.split("-")[2]);
   return `${WEEKDAY_SHORT[isoWeekday(date) - 1]} ${d}`;
 }
 
-function describe(c: ChangeLogDTO): string {
-  const who = `${c.byName} (${c.byRole === "PATIENT" ? "patient" : c.byRole.toLowerCase()})`;
+function greeting() {
+  const h = Number(clinicParts(new Date()).time.slice(0, 2));
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+/** Segmented chip group with a sliding indicator. */
+function Segmented<T extends string>({
+  id, options, value, onChange,
+}: {
+  id: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-full border border-line bg-surface-2/60 p-1">
+      {options.map((o) => (
+        <button
+          key={o.value || "all"}
+          onClick={() => onChange(o.value)}
+          className={`relative rounded-full px-3.5 py-1.5 text-sm transition-colors ${value === o.value ? "text-white" : "text-ink-soft hover:text-ink"}`}
+        >
+          {value === o.value && (
+            <motion.span
+              layoutId={`seg-${id}`}
+              className="absolute inset-0 rounded-full bg-primary shadow-[0_4px_14px_rgba(29,111,184,0.28)]"
+              transition={{ type: "spring", stiffness: 420, damping: 36 }}
+            />
+          )}
+          <span className="relative">{o.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ActionIcon({ action }: { action: ChangeLogDTO["action"] }) {
+  const map = {
+    BOOKED: { Icon: CalendarPlus, cls: "bg-mint/15 text-mint-deep" },
+    RESCHEDULED: { Icon: CalendarClock, cls: "bg-coral/15 text-coral-deep" },
+    CANCELLED: { Icon: CalendarX2, cls: "bg-surface-2 text-ink-muted" },
+  }[action];
+  return (
+    <span className={`absolute -left-[38px] top-0 flex size-7 items-center justify-center rounded-full ring-4 ring-surface ${map.cls}`}>
+      <map.Icon className="size-3.5" />
+    </span>
+  );
+}
+
+function Chip({ children, tone }: { children: React.ReactNode; tone: "old" | "new" }) {
+  return (
+    <span
+      className={`rounded-full px-2.5 py-0.5 font-mono text-xs ${tone === "old" ? "bg-surface-2 text-ink-muted line-through decoration-ink-muted/40" : "bg-coral/12 text-coral-deep"}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function ChangeItem({ c, flash }: { c: ChangeLogDTO; flash: boolean }) {
   const f = (s: string | null) => (s ? fmtShort(new Date(s)) : "");
-  if (c.action === "BOOKED") return `Booked ${f(c.newStart)} with ${c.doctorName} by ${who}`;
-  if (c.action === "CANCELLED") return `Cancelled ${f(c.oldStart)} with ${c.doctorName} by ${who}`;
-  return `Rescheduled from ${f(c.oldStart)} to ${f(c.newStart)} by ${who}`;
+  const who = `${c.byName} (${c.byRole === "PATIENT" ? "patient" : c.byRole.toLowerCase()})`;
+  const verb = c.action === "BOOKED" ? "Booked" : c.action === "CANCELLED" ? "Cancelled" : "Rescheduled";
+  return (
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: EASE }}
+      className={`relative rounded-2xl py-1 pr-2 transition-colors duration-700 ${flash ? "bg-coral/10" : ""}`}
+    >
+      <ActionIcon action={c.action} />
+      <p className="text-sm text-ink">
+        <span className="font-semibold">{verb}</span>
+        {c.action === "RESCHEDULED" ? ` from ${f(c.oldStart)} to ${f(c.newStart)}` : ` ${f(c.newStart ?? c.oldStart)}`} by {who}
+      </p>
+      {c.action === "RESCHEDULED" && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <Chip tone="old">{f(c.oldStart)}</Chip>
+          <ArrowRight className="size-3.5 text-ink-muted" />
+          <Chip tone="new">{f(c.newStart)}</Chip>
+        </div>
+      )}
+      <p className="mt-1 text-xs text-ink-muted">
+        {c.patientName} · {c.doctorName} · logged {fmtTime(new Date(c.at))}
+      </p>
+    </motion.li>
+  );
 }
 
 export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
@@ -51,19 +135,17 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
 
   const days = useMemo(() => workingDays(CLINIC_TODAY, 6), []);
   const all = appts.data ?? [];
-
-  const withDate = useMemo(
-    () => all.map((a) => ({ a, p: clinicParts(new Date(a.startAt)) })),
-    [all],
-  );
+  const withDate = useMemo(() => all.map((a) => ({ a, p: clinicParts(new Date(a.startAt)) })), [all]);
   const booked = withDate.filter((x) => x.a.status === "BOOKED");
 
   const kpis = [
-    { label: "Booked today", value: booked.filter((x) => x.p.date === CLINIC_TODAY).length },
-    { label: "Booked this week", value: booked.filter((x) => days.includes(x.p.date)).length },
-    ...doctors.map((d) => ({ label: d.name, value: booked.filter((x) => x.a.doctorId === d.id).length })),
-    { label: "Cancelled", value: withDate.length - booked.length },
+    { label: "Booked today", value: booked.filter((x) => x.p.date === CLINIC_TODAY).length, tone: "bg-coral" },
+    { label: "Booked this week", value: booked.filter((x) => days.includes(x.p.date)).length, tone: "bg-primary" },
+    ...doctors.map((d, i) => ({ label: d.name, value: booked.filter((x) => x.a.doctorId === d.id).length, tone: i % 2 ? "bg-primary" : "bg-mint" })),
+    { label: "Cancelled", value: withDate.length - booked.length, tone: "bg-ink-muted" },
   ];
+  const maxK = Math.max(1, ...kpis.map((k) => k.value));
+  const docIdx = (id: string) => Math.max(0, doctors.findIndex((d) => d.id === id));
 
   const rows = withDate
     .filter((x) => (!doctorId || x.a.doctorId === doctorId) && (!date || x.p.date === date) && (!status || x.a.status === status))
@@ -94,21 +176,32 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <motion.header
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: EASE }}
+        className={`${card} flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8`}
+      >
         <div>
-          <p className="font-mono text-xs uppercase tracking-wider text-ink-muted">Reception desk</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Clinic overview</h1>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <LiveDot error={appts.error} />
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink-soft">
+              <CalendarDays className="size-4 text-primary" /> Clinic date: {fmtClinicDate()}
+            </span>
+          </div>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            {greeting()}, <span className="text-coral">reception</span>
+          </h1>
+          <p className="mt-1 text-ink-muted">Every booking, move and cancellation, the moment it happens.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink-soft">
-            <CalendarDays className="size-4 text-primary" /> Clinic date: {fmtClinicDate()}
-          </span>
-          <LiveDot error={appts.error} />
-          <Button variant="secondary" size="sm" onClick={() => setConfirmOpen(true)}>
-            <RotateCcw /> Reset demo data
-          </Button>
-        </div>
-      </div>
+        <Button
+          size="lg"
+          onClick={() => setConfirmOpen(true)}
+          className="bg-coral text-white shadow-[0_6px_20px_rgba(255,122,89,0.35)] hover:bg-coral-deep"
+        >
+          <RotateCcw /> Reset demo data
+        </Button>
+      </motion.header>
 
       <AnimatePresence>
         {banner && (
@@ -116,23 +209,38 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className={`rounded-xl border px-4 py-3 text-sm ${banner.ok ? "border-mint/40 bg-mint/10 text-mint-deep" : "border-danger/40 bg-danger/10 text-danger"}`}
+            className={`rounded-full border px-5 py-3 text-sm ${banner.ok ? "border-mint/40 bg-mint/10 text-mint-deep" : "border-danger/40 bg-danger/10 text-danger"}`}
           >
             {banner.text}
           </motion.div>
         )}
       </AnimatePresence>
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {kpis.map((k) => (
-          <div key={k.label} className={`${card} p-4`}>
-            <div className="text-3xl font-semibold text-primary">{appts.data ? k.value : "–"}</div>
+      <section id="overview" className="scroll-mt-28 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        {kpis.map((k, i) => (
+          <motion.div
+            key={k.label}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE, delay: 0.05 * i }}
+            className={`${card} p-5`}
+          >
+            <div className="text-4xl font-semibold tabular-nums text-ink">{appts.data ? <CountUp value={k.value} /> : "–"}</div>
             <div className="mt-1 truncate text-xs text-ink-muted">{k.label}</div>
-          </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <motion.div
+                className={`h-full origin-left rounded-full ${k.tone}`}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: appts.data ? k.value / maxK : 0 }}
+                transition={{ duration: 0.8, ease: EASE }}
+                style={{ width: "100%" }}
+              />
+            </div>
+          </motion.div>
         ))}
       </section>
 
-      <section className={`${card} p-5`}>
+      <section className={`${card} p-6`}>
         <div className="flex flex-wrap items-center gap-3">
           <select aria-label="Doctor" className={selectCls} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
             <option value="">All doctors</option>
@@ -140,55 +248,61 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </select>
-          <select aria-label="Status" className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All statuses</option>
-            <option value="BOOKED">Booked</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-          <div className="flex flex-wrap gap-1.5">
-            {["", ...days].map((d) => (
-              <button
-                key={d || "all"}
-                onClick={() => setDate(d)}
-                className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
-                  date === d ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink-soft hover:bg-surface-2"
-                }`}
-              >
-                {d ? chipLabel(d) : "All dates"}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            id="status"
+            value={status}
+            onChange={setStatus}
+            options={[{ value: "", label: "All" }, { value: "BOOKED", label: "Booked" }, { value: "CANCELLED", label: "Cancelled" }]}
+          />
+          <Segmented
+            id="date"
+            value={date}
+            onChange={setDate}
+            options={[{ value: "", label: "All dates" }, ...days.map((d) => ({ value: d, label: chipLabel(d) }))]}
+          />
         </div>
 
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left text-sm">
             <thead>
-              <tr className="border-b border-line font-mono text-xs uppercase tracking-wider text-ink-muted">
-                {["Patient", "Doctor", "Speciality", "Date", "Time", "Status", "Reason"].map((h) => (
-                  <th key={h} className="px-3 py-2 font-medium">{h}</th>
+              <tr className="font-mono text-xs uppercase tracking-wider text-ink-muted">
+                {["Patient", "Doctor", "Date", "Time", "Status", "Reason"].map((h) => (
+                  <th key={h} className="border-b border-line px-3 py-2.5 font-medium">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ a, p }) => (
-                <tr
-                  key={a.id}
-                  className={`border-b border-line/60 transition-colors duration-700 ${appts.flash.has(a.id) ? "bg-mint/25" : ""}`}
-                >
-                  <td className="px-3 py-2.5 font-medium">{a.patientName}</td>
-                  <td className="px-3 py-2.5">{a.doctorName}</td>
-                  <td className="px-3 py-2.5 text-ink-soft">{a.speciality}</td>
-                  <td className="px-3 py-2.5">{fmtDayLong(p.date)}</td>
-                  <td className="px-3 py-2.5 font-mono">{fmtTime(new Date(a.startAt))}</td>
-                  <td className="px-3 py-2.5"><StatusPill status={a.status} /></td>
-                  <td className="px-3 py-2.5 text-ink-soft">{a.reason ?? "—"}</td>
-                </tr>
-              ))}
+              {rows.map(({ a, p }) => {
+                const fl = appts.flash.has(a.id);
+                return (
+                  <tr key={a.id} className={`group transition-colors duration-700 hover:bg-surface-2/50 ${fl ? "bg-coral/8" : ""}`}>
+                    <td className={`border-b border-l-4 border-line/60 px-3 py-3 transition-colors duration-700 ${fl ? "border-l-coral" : "border-l-transparent"}`}>
+                      <div className="flex items-center gap-3">
+                        <Initials name={a.patientName} tone="primary" />
+                        <span className="font-medium">{a.patientName}</span>
+                      </div>
+                    </td>
+                    <td className="border-b border-line/60 px-3 py-3">
+                      <div className="flex items-center gap-3">
+                        <Initials name={a.doctorName} tone={TONES[docIdx(a.doctorId) % 3]} />
+                        <div className="leading-tight">
+                          <div>{a.doctorName}</div>
+                          <div className="text-xs text-ink-muted">{a.speciality}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="border-b border-line/60 px-3 py-3">{fmtDayLong(p.date)}</td>
+                    <td className="border-b border-line/60 px-3 py-3 font-mono">{fmtTime(new Date(a.startAt))}</td>
+                    <td className="border-b border-line/60 px-3 py-3"><StatusPill status={a.status} /></td>
+                    <td className="border-b border-line/60 px-3 py-3 text-ink-soft">{a.reason ?? "—"}</td>
+                  </tr>
+                );
+              })}
               {appts.data && rows.length === 0 && (
-                <tr><td colSpan={7} className="px-3 py-10 text-center text-ink-muted">No appointments match these filters.</td></tr>
+                <tr><td colSpan={6} className="px-3 py-12 text-center text-ink-muted">No appointments match these filters.</td></tr>
               )}
               {!appts.data && (
-                <tr><td colSpan={7} className="px-3 py-10 text-center text-ink-muted">Loading…</td></tr>
+                <tr><td colSpan={6} className="px-3 py-12 text-center text-ink-muted">Loading…</td></tr>
               )}
             </tbody>
           </table>
@@ -196,61 +310,44 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <section className={`${card} p-5`}>
+        <section id="schedule" className={`${card} scroll-mt-28 p-6`}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Schedule board</h2>
-            <div className="flex gap-1.5">
-              {doctors.map((d) => (
-                <button
-                  key={d.id}
-                  onClick={() => setBoardDoc(d.id)}
-                  className={`rounded-full border px-3 py-1.5 text-sm ${
-                    bd?.id === d.id ? "border-primary bg-primary text-white" : "border-line text-ink-soft hover:bg-surface-2"
-                  }`}
-                >
-                  {d.name.replace("Dr. ", "")}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              id="board"
+              value={bd?.id ?? ""}
+              onChange={setBoardDoc}
+              options={doctors.map((d) => ({ value: d.id, label: d.name.replace("Dr. ", "") }))}
+            />
           </div>
           {bd && (
             <div className="overflow-x-auto">
-              <div className="grid min-w-[520px] gap-1" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0,1fr))` }}>
+              <div className="grid min-w-[520px] gap-1.5" style={{ gridTemplateColumns: `52px repeat(${days.length}, minmax(0,1fr))` }}>
                 <div />
                 {days.map((d) => (
                   <div key={d} className="pb-1 text-center font-mono text-xs uppercase tracking-wider text-ink-muted">{chipLabel(d)}</div>
                 ))}
                 {slots.map((m) => (
-                  <Row key={m} time={hhmm(m)} days={days} bd={bd} cellMap={cellMap} flash={appts.flash} />
+                  <Row key={m} time={hhmm(m)} days={days} bd={bd} tone={docIdx(bd.id) % 2 ? "bg-mint" : "bg-primary"} cellMap={cellMap} flash={appts.flash} />
                 ))}
               </div>
             </div>
           )}
-          <p className="mt-3 text-xs text-ink-muted">Filled cells are booked; light cells are free. Greyed days are non-working for this doctor.</p>
+          <p className="mt-4 text-xs text-ink-muted">Filled cells are booked; dashed cells are free, so a moved appointment frees its old slot here.</p>
         </section>
 
-        <RaceTest doctors={doctors} />
-
-        <section className={`${card} p-5`}>
-          <h2 className="mb-4 text-lg font-semibold">Change history</h2>
-          <ol className="relative max-h-[560px] space-y-4 overflow-y-auto border-l border-line pl-5">
+        <section id="history" className={`${card} scroll-mt-28 p-6`}>
+          <h2 className="mb-5 text-lg font-semibold">Change history</h2>
+          <ol className="relative ml-3 max-h-[560px] space-y-5 overflow-y-auto border-l border-line pl-8 pt-1">
             {(changes.data ?? []).map((c) => (
-              <li key={c.id} className={`relative rounded-lg transition-colors duration-700 ${changes.flash.has(c.id) ? "bg-mint/25" : ""}`}>
-                <span
-                  className={`absolute -left-[26px] top-1.5 size-2.5 rounded-full ring-4 ring-surface ${
-                    c.action === "CANCELLED" ? "bg-danger" : c.action === "RESCHEDULED" ? "bg-amber" : "bg-mint"
-                  }`}
-                />
-                <p className="text-sm text-ink">{describe(c)}</p>
-                <p className="text-xs text-ink-muted">
-                  {c.patientName} · {c.doctorName} · {fmtShort(new Date(c.at))}
-                </p>
-              </li>
+              <ChangeItem key={c.id} c={c} flash={changes.flash.has(c.id)} />
             ))}
             {changes.data && changes.data.length === 0 && <li className="text-sm text-ink-muted">No changes yet.</li>}
           </ol>
         </section>
       </div>
+
+      <RaceTest doctors={doctors} />
 
       <AnimatePresence>
         {confirmOpen && (
@@ -264,20 +361,20 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
             <motion.div
               role="dialog"
               aria-modal="true"
-              className={`${card} w-full max-w-md p-6`}
-              initial={{ y: 12, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 12, opacity: 0 }}
-              transition={{ ease: [0.22, 1, 0.36, 1], duration: 0.25 }}
+              className={`${card} w-full max-w-md p-7`}
+              initial={{ y: 14, opacity: 0, scale: 0.97 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 14, opacity: 0 }}
+              transition={{ ease: EASE, duration: 0.3 }}
               onClick={(e) => e.stopPropagation()}
             >
-              <h3 className="text-lg font-semibold">Reset demo data?</h3>
+              <h3 className="text-xl font-semibold">Reset demo data?</h3>
               <p className="mt-2 text-sm text-ink-soft">
                 This deletes every appointment and change record and restores the three starting appointments.
               </p>
               <div className="mt-6 flex justify-end gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setConfirmOpen(false)} disabled={resetting}>Cancel</Button>
-                <Button variant="danger" size="sm" onClick={reset} loading={resetting}>Reset</Button>
+                <Button size="sm" onClick={reset} loading={resetting} className="bg-coral text-white hover:bg-coral-deep">Reset</Button>
               </div>
             </motion.div>
           </motion.div>
@@ -288,32 +385,33 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
 }
 
 function Row({
-  time, days, bd, cellMap, flash,
+  time, days, bd, tone, cellMap, flash,
 }: {
   time: string;
   days: string[];
   bd: DoctorDTO;
+  tone: string;
   cellMap: Map<string, AppointmentDTO>;
   flash: Set<string>;
 }) {
   return (
     <>
-      <div className="pr-2 pt-1.5 text-right font-mono text-xs text-ink-muted">{time}</div>
+      <div className="pr-2 pt-2 text-right font-mono text-xs text-ink-muted">{time}</div>
       {days.map((d) => {
-        if (!bd.workDays.includes(isoWeekday(d))) return <div key={d} className="h-8 rounded-md bg-surface-2/50" />;
+        if (!bd.workDays.includes(isoWeekday(d))) return <div key={d} className="h-9 rounded-xl bg-surface-2/50" />;
         const a = cellMap.get(`${bd.id}|${d}|${time}`);
         return a ? (
           <div
             key={d}
             title={`${a.patientName} · ${a.reason ?? ""}`}
-            className={`flex h-8 items-center justify-center truncate rounded-md px-1 text-xs font-medium text-white transition-colors duration-700 ${
-              flash.has(a.id) ? "bg-mint" : "bg-primary"
+            className={`flex h-9 items-center justify-center truncate rounded-xl px-1 text-xs font-medium text-white transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(15,34,51,0.18)] ${
+              flash.has(a.id) ? "bg-coral" : tone
             }`}
           >
             {a.patientName.split(" ")[0]}
           </div>
         ) : (
-          <div key={d} className="h-8 rounded-md border border-line/70 bg-bg" />
+          <div key={d} className="h-9 rounded-xl border border-dashed border-line transition-transform duration-300 hover:-translate-y-0.5 hover:border-primary/50" />
         );
       })}
     </>

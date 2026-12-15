@@ -52,7 +52,7 @@ export function VoiceButton({ onText }: { onText: (t: string) => void }) {
       <button
         type="button"
         onClick={() => setLang((l) => (l === "en-US" ? "ur-PK" : "en-US"))}
-        className="rounded-lg border border-line px-2 py-1 font-mono text-[11px] text-ink-soft hover:bg-surface-2"
+        className="rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-ink-soft hover:bg-surface-2"
         aria-label="Toggle voice language"
       >
         {lang === "en-US" ? "EN" : "UR"}
@@ -61,11 +61,11 @@ export function VoiceButton({ onText }: { onText: (t: string) => void }) {
         type="button"
         onClick={toggle}
         aria-label={listening ? "Stop listening" : "Speak"}
-        className={`relative grid size-10 place-items-center rounded-xl border border-line transition ${
+        className={`relative grid size-10 place-items-center rounded-full border border-line transition ${
           listening ? "bg-danger text-white" : "bg-surface text-ink-soft hover:bg-surface-2"
         }`}
       >
-        {listening && <span className="absolute inset-0 animate-ping rounded-xl bg-danger/40" />}
+        {listening && <span className="absolute inset-0 animate-ping rounded-full bg-danger/40" />}
         {listening ? <MicOff className="relative size-4" /> : <Mic className="relative size-4" />}
       </button>
     </div>

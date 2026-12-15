@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { fmtFull, fmtShort } from "@/lib/clinic/time";
 import type { AppointmentDTO, Card, ChatMessageDTO } from "@/lib/contracts";
 
-const wrap = "mt-2 w-full rounded-2xl border border-line bg-surface p-4 shadow-[0_8px_30px_rgba(15,34,51,0.06)]";
+const wrap = "mt-2 w-full rounded-[28px] border border-line bg-surface p-4 shadow-[0_8px_30px_rgba(15,34,51,0.06)]";
 
 export function MessageCard({
   card,
@@ -35,7 +35,7 @@ export function MessageCard({
                 transition={{ delay: i * 0.06 }}
                 disabled={!isLatest}
                 onClick={() => onSend(`Book ${o.label} with ${o.doctorName}`)}
-                className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-left text-sm font-medium text-primary transition hover:bg-primary hover:text-white disabled:opacity-50"
+                whileTap={{ scale: 0.96 }} className="rounded-full border border-primary/30 bg-surface px-4 py-2 text-left text-sm font-medium text-primary transition-colors duration-300 hover:bg-primary hover:text-white disabled:opacity-50"
               >
                 <span className="block">{o.label}</span>
                 <span className="block text-[11px] font-normal opacity-70">{o.doctorName}</span>
@@ -46,13 +46,13 @@ export function MessageCard({
       );
     case "emergency":
       return (
-        <div className="mt-2 w-full rounded-2xl border-2 border-danger bg-danger/10 p-4">
+        <div className="mt-2 w-full rounded-[28px] border-2 border-danger bg-danger/10 p-5">
           <div className="flex items-center gap-2 font-semibold text-danger">
             <Siren className="size-5 animate-pulse" /> This sounds like an emergency
           </div>
           <a
             href="tel:1122"
-            className="mt-3 flex items-center justify-center gap-3 rounded-xl bg-danger px-4 py-4 text-2xl font-bold text-white shadow-lg transition hover:brightness-110"
+            className="mt-3 flex items-center justify-center gap-3 rounded-full bg-danger px-4 py-4 text-2xl font-bold text-white shadow-lg transition hover:brightness-110"
           >
             <Phone className="size-6" /> Call 1122
           </a>
@@ -73,25 +73,42 @@ export function MessageCard({
     case "success":
       return (
         <motion.div
-          initial={{ scale: 0.96, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="mt-2 w-full rounded-2xl border border-mint/40 bg-mint/10 p-4"
+          initial={{ scale: 0.94, opacity: 0, y: 8 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 320, damping: 24 }}
+          className="mt-2 flex w-full items-center gap-4 rounded-[28px] border border-mint/40 bg-mint/10 p-4"
         >
-          <div className="flex items-center gap-2 font-semibold text-mint-deep">
-            {card.kind === "CANCEL" ? <CalendarX className="size-5" /> : <CalendarCheck className="size-5" />}
-            {card.kind === "BOOK" ? "Booked" : card.kind === "RESCHEDULE" ? "Rescheduled" : "Cancelled"}
-          </div>
-          {card.appointment && (
-            <div className="mt-2 text-sm text-ink">
-              {card.appointment.doctorName} ·{" "}
-              {card.kind === "RESCHEDULE" && card.oldStart && (
-                <span className="text-ink-muted line-through">{fmtShort(new Date(card.oldStart))} </span>
-              )}
-              {card.kind !== "CANCEL" && (
-                <span className="font-semibold">{fmtFull(new Date(card.appointment.startAt))}</span>
-              )}
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 400, damping: 15, delay: 0.15 }}
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-mint text-white"
+          >
+            <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+              <motion.path
+                d={card.kind === "CANCEL" ? "M6 6l12 12M18 6L6 18" : "M5 12.5l4.5 4.5L19 7.5"}
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.5, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </svg>
+          </motion.span>
+          <div className="min-w-0">
+            <div className="font-semibold text-mint-deep">
+              {card.kind === "BOOK" ? "Booked" : card.kind === "RESCHEDULE" ? "Rescheduled" : "Cancelled"}
             </div>
-          )}
+            {card.appointment && (
+              <div className="mt-0.5 text-sm text-ink">
+                {card.appointment.doctorName}
+                {card.kind === "RESCHEDULE" && card.oldStart && (
+                  <span className="ml-1 text-ink-muted line-through">{fmtShort(new Date(card.oldStart))}</span>
+                )}
+                {card.kind !== "CANCEL" && (
+                  <span className="block font-semibold">{fmtFull(new Date(card.appointment.startAt))}</span>
+                )}
+              </div>
+            )}
+          </div>
         </motion.div>
       );
   }
@@ -144,17 +161,33 @@ function ConfirmCard({
     >
       <div className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">{title}</div>
       <div className="mt-1 text-sm font-semibold text-ink">{card.doctorName}</div>
-      <div className="mt-3 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+      <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
         {card.oldStart && (
-          <div className="flex-1 rounded-xl bg-surface-2 px-3 py-2 text-sm text-ink-muted line-through decoration-danger/70">
-            {fmtFull(new Date(card.oldStart))}
+          <div className="flex-1 rounded-2xl bg-surface-2 px-4 py-3">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">Current</div>
+            <div className="text-sm text-ink-muted line-through decoration-danger/70">{fmtFull(new Date(card.oldStart))}</div>
           </div>
         )}
-        {card.oldStart && card.newStart && <ArrowRight className="size-5 shrink-0 self-center rotate-90 text-primary sm:rotate-0" />}
+        {card.oldStart && card.newStart && (
+          <motion.span
+            animate={{ x: [0, 5, 0] }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+            className="grid shrink-0 place-items-center self-center text-coral"
+          >
+            <ArrowRight className="size-6 rotate-90 sm:rotate-0" />
+          </motion.span>
+        )}
         {card.newStart && (
-          <div className="flex-1 rounded-xl border border-mint bg-mint/15 px-3 py-2 text-sm font-semibold text-mint-deep">
-            {fmtFull(new Date(card.newStart))}
-          </div>
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 300, damping: 22, delay: 0.1 }}
+            className="relative flex-1 rounded-2xl border-2 border-mint bg-mint/15 px-4 py-3"
+          >
+            <span className="absolute -top-2.5 right-3 rounded-full bg-coral px-2 py-0.5 text-[10px] font-bold tracking-wider text-white">NEW</span>
+            <div className="font-mono text-[10px] uppercase tracking-wider text-mint-deep">{card.oldStart ? "Moves to" : "Booking"}</div>
+            <div className="text-sm font-semibold text-mint-deep">{fmtFull(new Date(card.newStart))}</div>
+          </motion.div>
         )}
       </div>
       {status === "PENDING" ? (

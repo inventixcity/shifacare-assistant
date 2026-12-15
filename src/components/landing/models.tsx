@@ -59,51 +59,55 @@ export function GlbOrFallback({ url, children }: { url: string; children: ReactN
   );
 }
 
-const metal = { color: "#DCE6EC", metalness: 0.9, roughness: 0.22 } as const;
+const chrome = { color: "#E9F0F4", metalness: 0.85, roughness: 0.18 } as const;
 
 export function ProceduralStethoscope() {
-  const { left, right, stem } = useMemo(() => {
-    const mk = (pts: number[][], r: number) =>
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 64, r, 12, false);
+  const g = useMemo(() => {
+    const mk = (pts: number[][], r: number, seg = 120) =>
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, "catmullrom", 0.5), seg, r, 20, false);
     return {
-      left: mk([[-0.7, 1.35, 0], [-0.75, 0.6, 0], [-0.45, -0.05, 0], [0, -0.45, 0]], 0.045),
-      right: mk([[0.7, 1.35, 0], [0.75, 0.6, 0], [0.45, -0.05, 0], [0, -0.45, 0]], 0.045),
-      stem: mk([[0, -0.45, 0], [0, -0.95, 0], [0.35, -1.3, 0.1], [0.95, -1.15, 0.2], [1.15, -0.6, 0.25]], 0.05),
+      left: mk([[-0.42, 1.55, 0], [-0.7, 1.3, 0], [-0.72, 0.7, 0], [-0.4, 0.15, 0], [0, -0.2, 0]], 0.055),
+      right: mk([[0.42, 1.55, 0], [0.7, 1.3, 0], [0.72, 0.7, 0], [0.4, 0.15, 0], [0, -0.2, 0]], 0.055),
+      tube: mk([[0, -0.2, 0], [0, -0.75, 0], [0.12, -1.35, 0], [0.7, -1.78, 0], [1.4, -1.45, 0], [1.6, -0.7, 0], [1.3, -0.1, 0]], 0.062, 160),
     };
   }, []);
   return (
-    <group position={[0, 0.1, 0]}>
-      {[left, right, stem].map((g, i) => (
-        <mesh key={i} geometry={g} castShadow>
-          <meshStandardMaterial color={OCEAN} metalness={0.35} roughness={0.28} />
+    <group position={[-0.5, 0.05, 0]} scale={1.05}>
+      <mesh geometry={g.left}><meshStandardMaterial {...chrome} /></mesh>
+      <mesh geometry={g.right}><meshStandardMaterial {...chrome} /></mesh>
+      <mesh geometry={g.tube}><meshStandardMaterial color={OCEAN} metalness={0.15} roughness={0.35} /></mesh>
+      {[-0.42, 0.42].map((x) => (
+        <mesh key={x} position={[x, 1.57, 0]}>
+          <sphereGeometry args={[0.1, 32, 24]} />
+          <meshStandardMaterial color={MINT} roughness={0.35} />
         </mesh>
       ))}
-      {[-0.7, 0.7].map((x) => (
-        <mesh key={x} position={[x, 1.42, 0]}>
-          <sphereGeometry args={[0.1, 24, 24]} />
-          <meshStandardMaterial {...metal} />
-        </mesh>
-      ))}
-      <mesh position={[0, -0.45, 0]}>
-        <sphereGeometry args={[0.09, 24, 24]} />
-        <meshStandardMaterial {...metal} />
+      <mesh position={[0, -0.2, 0]}>
+        <sphereGeometry args={[0.1, 32, 24]} />
+        <meshStandardMaterial {...chrome} />
       </mesh>
-      <group position={[1.15, -0.55, 0.25]} rotation={[Math.PI / 2.4, 0, 0]}>
-        <mesh>
-          <cylinderGeometry args={[0.42, 0.42, 0.14, 48]} />
-          <meshStandardMaterial {...metal} />
+      <group position={[1.3, -0.1, 0]}>
+        <mesh position={[0, 0.28, 0]}>
+          <cylinderGeometry args={[0.08, 0.1, 0.4, 24]} />
+          <meshStandardMaterial {...chrome} />
         </mesh>
-        <mesh position={[0, 0.08, 0]}>
-          <torusGeometry args={[0.36, 0.035, 16, 48]} rotation-x={Math.PI / 2} />
-          <meshStandardMaterial color={MINT} roughness={0.3} />
-        </mesh>
-        <mesh position={[0, 0.09, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.34, 0.035, 16, 48]} />
-          <meshStandardMaterial color={MINT} roughness={0.3} />
-        </mesh>
-        <mesh position={[0, 0.08, 0]}>
-          <cylinderGeometry args={[0.28, 0.28, 0.04, 48]} />
-          <meshStandardMaterial color="#FFFFFF" metalness={0.5} roughness={0.15} />
+        <group rotation={[Math.PI / 2, 0, 0]} position={[0, -0.18, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.42, 0.42, 0.16, 64]} />
+            <meshStandardMaterial {...chrome} />
+          </mesh>
+          <mesh position={[0, 0.085, 0]}>
+            <cylinderGeometry args={[0.33, 0.33, 0.03, 64]} />
+            <meshStandardMaterial color="#F7FBFB" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, -0.085, 0]}>
+            <cylinderGeometry args={[0.3, 0.3, 0.03, 64]} />
+            <meshStandardMaterial color={MINT} roughness={0.4} />
+          </mesh>
+        </group>
+        <mesh position={[0, -0.18, 0.1]} rotation={[0, 0, 0]}>
+          <torusGeometry args={[0.38, 0.045, 24, 64]} />
+          <meshStandardMaterial color={MINT} metalness={0.5} roughness={0.25} />
         </mesh>
       </group>
     </group>
@@ -123,7 +127,7 @@ export function ProceduralCalendar() {
       {[-0.6, 0.6].map((x) => (
         <mesh key={x} position={[x, 1.25, 0.05]}>
           <cylinderGeometry args={[0.07, 0.07, 0.4, 16]} />
-          <meshStandardMaterial {...metal} />
+          <meshStandardMaterial {...chrome} />
         </mesh>
       ))}
       {cells.map((i) => {
@@ -151,11 +155,11 @@ export function ProceduralPill() {
         <group key={x}>
           <mesh position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.5, 0.5, 0.9, 48]} />
-            <meshPhysicalMaterial color={c} roughness={0.15} clearcoat={1} clearcoatRoughness={0.1} />
+            <meshStandardMaterial color={c} roughness={0.2} metalness={0.1} />
           </mesh>
           <mesh position={[x * 2, 0, 0]}>
             <sphereGeometry args={[0.5, 48, 32]} />
-            <meshPhysicalMaterial color={c} roughness={0.15} clearcoat={1} clearcoatRoughness={0.1} />
+            <meshStandardMaterial color={c} roughness={0.2} metalness={0.1} />
           </mesh>
         </group>
       ))}
@@ -181,7 +185,7 @@ export function ProceduralHeart() {
   }, []);
   return (
     <mesh geometry={geo} scale={0.95}>
-      <meshPhysicalMaterial color="#E8667A" roughness={0.2} clearcoat={1} clearcoatRoughness={0.12} />
+      <meshStandardMaterial color="#FF7A59" roughness={0.28} metalness={0.1} />
     </mesh>
   );
 }

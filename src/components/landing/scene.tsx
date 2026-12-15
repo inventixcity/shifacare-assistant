@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Float, Lightformer, PresentationControls } from "@react-three/drei";
+import { Environment, Float, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import {
   GlbOrFallback,
   ProceduralCalendar,
@@ -16,7 +16,7 @@ import {
 type Kf = { x: number[]; y: number[]; s: number[] };
 // stages: 0 hero, 1 how, 2 doctors, 3 safety, 4 cta. x is a fraction of half the viewport width.
 const KF: Record<string, Kf> = {
-  steth: { x: [0.5, 0.95, 0.95, 0.95, 0.95], y: [0, 0.3, 0.3, 0.3, 0.3], s: [1, 0, 0, 0, 0] },
+  steth: { x: [0.62, 0.95, 0.95, 0.95, 0.95], y: [0.35, 0.3, 0.3, 0.3, 0.3], s: [1, 0, 0, 0, 0] },
   calendar: { x: [0.95, 0.55, 0.95, 0.95, 0.95], y: [0, 0, 0, 0, 0], s: [0, 1, 0, 0, 0] },
   pill: { x: [0.95, 0.95, 0.55, 0.95, 0.95], y: [0, 0, 0.1, 0, 0], s: [0, 0, 1, 0, 0] },
   heart: { x: [0.95, 0.95, 0.95, 0.6, 0.95], y: [0, 0, 0, 0.1, 0], s: [0, 0, 0, 1, 0] },
@@ -79,7 +79,7 @@ function Actor({
   });
   return (
     <group ref={outer}>
-      <Float speed={reduced ? 0 : 1.6} rotationIntensity={0.25} floatIntensity={0.5}>
+      <Float speed={reduced ? 0 : 1.4} rotationIntensity={0.18} floatIntensity={0.35}>
         <group ref={tilt}>{children}</group>
       </Float>
     </group>
@@ -111,6 +111,7 @@ export default function Scene({ stage }: { stage: MutableRefObject<number> }) {
   const pointer = useRef({ x: 0, y: 0 });
   const [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
+  const [dpr, setDpr] = useState(1.5);
 
   useEffect(() => {
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -129,18 +130,20 @@ export default function Scene({ stage }: { stage: MutableRefObject<number> }) {
 
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      dpr={[1, dpr]}
       frameloop={reduced ? "demand" : visible ? "always" : "never"}
       camera={{ position: [0, 0.3, 8.5], fov: 35 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance", stencil: false }}
       style={{ background: "transparent" }}
     >
+      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} />
       <Kick reduced={reduced} />
       <Rig stage={stage} reduced={reduced} />
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[4, 6, 5]} intensity={1.6} />
-      <directionalLight position={[-5, 2, -3]} intensity={0.6} color="#BFE3F5" />
-      <Environment resolution={256}>
+      <hemisphereLight args={["#FFFFFF", "#CFE6EE", 0.9]} />
+      <directionalLight position={[4, 6, 5]} intensity={1.5} />
+      <pointLight position={[-4, 2, 3]} intensity={25} color="#BFE3F5" />
+      <pointLight position={[3, -2, 4]} intensity={18} color="#FFD9CC" />
+      <Environment frames={1} resolution={64}>
         <Lightformer form="rect" intensity={3} position={[0, 5, 4]} scale={[10, 4, 1]} color="#FFFFFF" />
         <Lightformer form="rect" intensity={2} position={[-5, 1, 2]} scale={[3, 6, 1]} color="#BFE3F5" />
         <Lightformer form="rect" intensity={1.5} position={[5, -1, 3]} scale={[3, 5, 1]} color="#CFF5EA" />
@@ -148,11 +151,9 @@ export default function Scene({ stage }: { stage: MutableRefObject<number> }) {
       </Environment>
 
       <Actor id="steth" stage={stage} pointer={pointer} reduced={reduced}>
-        <PresentationControls global={false} cursor snap speed={1.6} polar={[-0.4, 0.4]} azimuth={[-1.2, 1.2]}>
-          <GlbOrFallback url="/models/stethoscope.glb">
+        <GlbOrFallback url="/models/stethoscope.glb">
             <ProceduralStethoscope />
           </GlbOrFallback>
-        </PresentationControls>
       </Actor>
       <Actor id="calendar" stage={stage} pointer={pointer} reduced={reduced}>
         <GlbOrFallback url="/models/calendar.glb">
@@ -172,8 +173,6 @@ export default function Scene({ stage }: { stage: MutableRefObject<number> }) {
           <ProceduralClinic />
         </GlbOrFallback>
       </Actor>
-
-      <ContactShadows position={[0, -2.1, 0]} opacity={0.35} scale={14} blur={2.6} far={4} color="#1D6FB8" frames={reduced ? 1 : Infinity} />
     </Canvas>
   );
 }

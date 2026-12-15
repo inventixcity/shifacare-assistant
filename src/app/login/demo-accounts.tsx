@@ -21,7 +21,7 @@ const chip: Record<string, string> = {
 
 export function DemoAccounts({ onPick, disabled }: { onPick: (a: (typeof DEMO_ACCOUNTS)[number]) => void; disabled?: boolean }) {
   return (
-    <div className="mt-8 rounded-2xl border border-line bg-surface p-4 shadow-[0_8px_30px_rgba(15,34,51,0.06)]">
+    <div className="mt-8 rounded-[28px] border border-line bg-surface p-5 shadow-[0_8px_30px_rgba(15,34,51,0.06)]">
       <div className="flex items-baseline justify-between">
         <h3 className="text-sm font-bold">Demo accounts</h3>
         <span className="font-mono text-[11px] text-ink-muted">password: {DEMO_PASSWORD}</span>
@@ -34,7 +34,7 @@ export function DemoAccounts({ onPick, disabled }: { onPick: (a: (typeof DEMO_AC
               type="button"
               disabled={disabled}
               onClick={() => onPick(a)}
-              className="flex w-full items-center justify-between gap-2 rounded-xl border border-line px-3 py-2 text-left transition hover:border-primary/40 hover:bg-surface-2 disabled:opacity-50"
+              className="flex w-full items-center justify-between gap-2 rounded-full border border-line px-4 py-2 text-left transition hover:border-coral hover:bg-coral/5 disabled:opacity-50"
             >
               <span className="min-w-0">
                 <span className="block truncate text-[13px] font-semibold">{a.name}</span>

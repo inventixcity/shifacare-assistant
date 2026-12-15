@@ -132,8 +132,8 @@ await step("Hira: 'the first one' -> confirm card; 'yes' -> booked", async () =>
 
 await step("Hira: 'No' on a new proposal leaves data unchanged", async () => {
   const before = booked(await mine(hira)).map((x) => x.id + x.startAt).sort().join();
-  const r = await hira.chat("Book Dr. Amna on Monday at 10");
-  if (r.card?.type !== "confirm") { const r2 = await hira.chat("Book Dr. Nadia on Monday at 15"); need(r2.card?.type === "confirm", "no confirm card: " + r2.card?.type); }
+  const r = await hira.chat("Book Dr. Amna on Tuesday 22 December at 12:00");
+  if (r.card?.type !== "confirm") { const r2 = await hira.chat("Book Dr. Nadia on Monday at 10:30"); need(r2.card?.type === "confirm", "no confirm card: " + r2.card?.type); }
   await hira.chat("No");
   const after = booked(await mine(hira)).map((x) => x.id + x.startAt).sort().join();
   need(before === after, "data changed after No");
