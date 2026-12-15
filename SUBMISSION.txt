@@ -2,19 +2,16 @@ INFINITY HACK - SUBMISSION
 ==========================
 
 Team ID:            <TEAM_ID>
-Team name:          <TEAM_NAME>
+Team name:          Inventix
 University:         COMSATS University Lahore
 Project:            ShifaCare Assistant (AI Clinic Booking Assistant)
 
 Team members:
-  1. <NAME> - <ROLE> - <EMAIL>
-  2. <NAME> - <ROLE> - <EMAIL>
-  3. <NAME> - <ROLE> - <EMAIL>
-  4. <NAME> - <ROLE> - <EMAIL>
+  1. Umer Fraz Ahmed - Solo (full stack, AI, design) - <EMAIL>
 
-Live link:          <https://YOUR-LIVE-URL>
-Demo video (<=3m):  <https://VIDEO-LINK>
-Repository:         <https://github.com/ORG/REPO>
+Live link:          https://shifacare-assistant.vercel.app
+Demo video (<=3m):  <GOOGLE_DRIVE_VIDEO_LINK>
+Repository:         https://github.com/inventixcity/shifacare-assistant
 
 Demo logins (password for all: Demo123!)
   reception@shifacare.example   Reception (admin)
@@ -25,6 +22,7 @@ Demo logins (password for all: Demo123!)
   nadia@ / kashif@ / amna@shifacare.example   Doctors
 
 Notes for judges:
-  - Clinic date is fixed to Tuesday 15 December 2026 (CLINIC_TODAY).
+  - Clinic date is fixed to Tuesday 15 December 2026, 09:00 Asia/Karachi (CLINIC_TODAY).
   - Press "Reset demo data" on the reception screen before testing.
-  - Pitch deck: <LIVE_URL>/pitch
+  - English and Roman Urdu both work (e.g. "parson busy hoon, Friday kar do").
+  - Pitch deck: https://shifacare-assistant.vercel.app/pitch
