@@ -2,8 +2,8 @@
 
 Book, move and cancel clinic appointments in plain English or Roman Urdu. The AI understands the request; the clinic backend checks the real schedule and enforces every rule.
 
-- Team name: TODO
-- Members: TODO
+- Team name: Inventix
+- Members: Umer Fraz Ahmed (competing solo)
 - Live demo: https://shifacare-assistant.vercel.app
 - GitHub repository: https://github.com/inventixcity/shifacare-assistant
 - Demo video: TODO

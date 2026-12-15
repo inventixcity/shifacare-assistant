@@ -11,3 +11,6 @@ models-raw/
 
 .vercel
 .env*
+
+# Placeholder-only template is committed on purpose
+!.env.example
