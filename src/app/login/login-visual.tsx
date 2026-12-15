@@ -1,15 +1,21 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import { WaveText } from "@/components/effects/wave-text";
 
 const LoginScene = dynamic(() => import("./login-scene"), { ssr: false });
 
 export function LoginVisual() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setReady(true), 150);
+    return () => clearTimeout(id);
+  }, []);
   return (
     <section className="relative hidden p-4 lg:block">
       <div className="relative h-full min-h-[calc(100svh-2rem)] overflow-hidden rounded-[32px] bg-gradient-to-b from-[#EAF4F8] to-[#F3F7F8]">
-        <LoginScene />
+        {ready ? <LoginScene /> : null}
 
         <div className="absolute top-7 left-8 z-10 flex items-center gap-2.5 text-ink">
           <span className="grid size-10 place-items-center rounded-full bg-primary text-white">

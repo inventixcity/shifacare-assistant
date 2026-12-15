@@ -2,11 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Polls a JSON endpoint every `ms`; returns data, a refetch fn and the set of keys whose JSON changed since last poll. */
-export function usePoll<T>(url: string, key: (x: T) => string, ms = 4000) {
-  const [data, setData] = useState<T[] | null>(null);
+export function usePoll<T>(url: string, key: (x: T) => string, ms = 4000, initial?: T[]) {
+  const [data, setData] = useState<T[] | null>(initial ?? null);
   const [error, setError] = useState(false);
   const [flash, setFlash] = useState<Set<string>>(new Set());
-  const prev = useRef<Map<string, string> | null>(null);
+  const prev = useRef<Map<string, string> | null>(
+    initial ? new Map(initial.map((r) => [key(r), JSON.stringify(r)])) : null,
+  );
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keyRef = useRef(key);
   keyRef.current = key;
@@ -37,7 +39,6 @@ export function usePoll<T>(url: string, key: (x: T) => string, ms = 4000) {
   }, [url]);
 
   useEffect(() => {
-    prev.current = null;
     void load();
     const id = setInterval(load, ms);
     return () => clearInterval(id);

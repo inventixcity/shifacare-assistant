@@ -203,13 +203,13 @@ function Showcase() {
           <Eyebrow>Safety promises</Eyebrow>
           <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-5xl">The assistant decides. The system <Coral>enforces.</Coral></h2>
         </div>
-        <div className={`${container} grid flex-1 grid-rows-[minmax(0,45%)_1fr] gap-4 lg:grid-cols-[1fr_minmax(320px,460px)_1fr] lg:grid-rows-1 lg:gap-8`}>
+        <div className={`${container} grid flex-1 grid-rows-[minmax(0,45%)_1fr] gap-4 lg:grid-cols-[1fr_minmax(340px,540px)_1fr] lg:grid-rows-1 lg:gap-8`}>
           <div className="relative order-2 hidden lg:order-1 lg:block">
             <Caption p={scrollYProgress} a={0.0} b={0.5} side="l" t={SAFETY[0].t} d={SAFETY[0].d} />
             <Caption p={scrollYProgress} a={0.5} b={1.01} side="l" t={SAFETY[2].t} d={SAFETY[2].d} />
           </div>
           <div className="order-1 min-h-0 lg:order-2">
-            <div data-model-slot="heart" className="h-full max-h-[460px] min-h-[240px] w-full" aria-hidden />
+            <div data-model-slot="heart" className="h-full max-h-[560px] min-h-[260px] w-full" aria-hidden />
           </div>
           <div className="relative order-3 min-h-0">
             <div className="lg:hidden">
@@ -254,7 +254,7 @@ function CtaSection() {
             <Button asChild variant="secondary" size="lg"><a href="#top">Back to top</a></Button>
           </div>
         </Reveal>
-        <div className="h-[340px] sm:h-[420px]">
+        <div className="h-[420px] sm:h-[560px]">
           <div data-model-slot="clinic" className="h-full w-full" aria-hidden />
         </div>
       </div>
@@ -289,10 +289,12 @@ export function Landing() {
       <style>{`@keyframes sc-marquee{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 .sc-marquee{animation:sc-marquee 40s linear infinite;will-change:transform}
 @media (prefers-reduced-motion:reduce){.sc-marquee{animation:none}}
+.landing-hero .wave-text-root{min-height:max(840px,100svh)}
 .landing-hero .wave-text-content{padding-top:104px}
-.landing-hero .wave-text-headline{font-size:clamp(48px,7cqw,128px);line-height:0.95}
-.landing-hero .wave-text-support{width:46%}
-@container (max-width: 600px){.landing-hero .wave-text-headline{font-size:clamp(44px,13cqw,80px)}}
+.landing-hero .wave-text-headline{font-size:clamp(44px,6.4cqw,120px);line-height:0.95;max-width:56%}
+.landing-hero .wave-text-support{width:min(50%,520px);margin-left:0}
+@container (max-width: 1050px){.landing-hero .wave-text-support{width:min(56%,520px)}}
+@container (max-width: 600px){.landing-hero .wave-text-headline{font-size:clamp(44px,13cqw,80px);max-width:100%}.landing-hero .wave-text-support{width:100%}}
 `}</style>
 
       <Nav />
@@ -303,7 +305,7 @@ export function Landing() {
           <WaveText
             eyebrow="ShifaCare Family Clinic"
             edition="Clinic date: Tue 15 Dec 2026"
-            headline={"Book your clinic\nvisit in plain words."}
+            headline={"Book your\nclinic visit in\nplain words."}
             description="English or Roman Urdu. The assistant checks the real schedule, you confirm, reception sees it instantly."
             actionLabel=""
             caption="Move the pointer through the water to make a ripple."
@@ -311,9 +313,9 @@ export function Landing() {
             speed={0.9}
             amplitude={120}
             direction="left"
-            className="min-h-[100svh]"
+            
           />
-          <div className="absolute right-[4.5vw] top-[92px] z-10 hidden h-[min(34vh,270px)] w-[24vw] max-w-[360px] lg:block">
+          <div className="pointer-events-none absolute right-[3vw] top-[90px] z-[1] hidden h-[min(62vh,560px)] w-[36vw] lg:block">
             <div data-model-slot="stethoscope" className="h-full w-full" aria-hidden />
           </div>
           <div className="pointer-events-none absolute bottom-[110px] left-[clamp(24px,4.5vw,80px)] z-10 flex flex-col items-start gap-4">

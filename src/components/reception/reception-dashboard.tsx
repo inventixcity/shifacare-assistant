@@ -8,6 +8,7 @@ import { Highlight } from "@/components/ui/highlight";
 import { Button } from "@/components/ui/button";
 import { addDays, clinicParts, fmtClinicDate, fmtDayLong, fmtShort, fmtTime, isoWeekday, CLINIC_TODAY } from "@/lib/clinic/time";
 import type { AppointmentDTO, ChangeLogDTO, DoctorDTO } from "@/lib/contracts";
+import { AppointmentDialogs, type DialogMode } from "./appointment-dialog";
 import { usePoll } from "./use-poll";
 import { LiveDot, StatusPill } from "./ui-bits";
 
@@ -84,15 +85,24 @@ function LatestLine({ c }: { c: ChangeLogDTO }) {
   return <span>{sentence(c)}</span>;
 }
 
-export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
-  const appts = usePoll<AppointmentDTO>("/api/admin/appointments", (a) => a.id);
-  const changes = usePoll<ChangeLogDTO>("/api/admin/changes", (c) => c.id);
+export function ReceptionDashboard({
+  doctors,
+  initialAppointments,
+  initialChanges,
+}: {
+  doctors: DoctorDTO[];
+  initialAppointments: AppointmentDTO[];
+  initialChanges: ChangeLogDTO[];
+}) {
+  const appts = usePoll<AppointmentDTO>("/api/admin/appointments", (a) => a.id, 4000, initialAppointments);
+  const changes = usePoll<ChangeLogDTO>("/api/admin/changes", (c) => c.id, 4000, initialChanges);
 
   const [tab, setTab] = useState<Tab>("appointments");
   const [doctorId, setDoctorId] = useState("");
   const [date, setDate] = useState("");
   const [status, setStatus] = useState("");
   const [boardDoc, setBoardDoc] = useState(doctors[0]?.id ?? "");
+  const [dlg, setDlg] = useState<DialogMode>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [banner, setBanner] = useState<{ ok: boolean; text: string } | null>(null);
@@ -192,7 +202,8 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
         <Segmented id="tabs" value={tab} onChange={pickTab} options={TABS} />
       </div>
 
-      <AnimatePresence mode="wait" initial={false}>
+      <motion.div layout transition={SPRING} className="overflow-hidden rounded-[28px]">
+        <AnimatePresence mode="wait" initial={false}>
         <motion.section
           key={tab}
           initial={{ opacity: 0, y: 12 }}
@@ -209,7 +220,7 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
                   <LatestLine c={latest} />
                 </p>
               )}
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <select aria-label="Doctor" className={selectCls} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
                   <option value="">All doctors</option>
                   {doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -223,12 +234,13 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
                   <option value="BOOKED">Booked</option>
                   <option value="CANCELLED">Cancelled</option>
                 </select>
+                <Button size="md" className="ml-auto" onClick={() => setDlg({ type: "new" })}>New appointment</Button>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[680px] text-left text-sm">
                   <thead>
                     <tr className="text-xs uppercase tracking-wider text-ink-muted">
-                      {["Patient", "Doctor", "Date", "Time", "Status", "Reason"].map((h) => (
+                      {["Patient", "Doctor", "Date", "Time", "Status", "Reason", ""].map((h) => (
                         <th key={h} className="px-4 py-3 font-medium">{h}</th>
                       ))}
                     </tr>
@@ -247,13 +259,18 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
                         <td className="px-4 py-5 font-mono">{fmtTime(new Date(a.startAt))}</td>
                         <td className="px-4 py-5"><StatusPill status={a.status} /></td>
                         <td className="px-4 py-5 text-ink-soft">{a.reason ?? "—"}</td>
+                        <td className="whitespace-nowrap px-4 py-5 text-right text-sm">
+                          {a.status === "BOOKED" && (
+                            <>
+                              <button className="text-primary transition-colors hover:text-primary-deep hover:underline underline-offset-4" onClick={() => setDlg({ type: "reschedule", appt: a })}>Reschedule</button>
+                              <button className="ml-4 text-ink-muted transition-colors hover:text-coral-deep hover:underline underline-offset-4" onClick={() => setDlg({ type: "cancel", appt: a })}>Cancel</button>
+                            </>
+                          )}
+                        </td>
                       </tr>
                     ))}
                     {appts.data && rows.length === 0 && (
-                      <tr><td colSpan={6} className="px-4 py-14 text-center text-ink-muted">No appointments match these filters.</td></tr>
-                    )}
-                    {!appts.data && (
-                      <tr><td colSpan={6} className="px-4 py-14 text-center text-ink-muted">Loading…</td></tr>
+                      <tr><td colSpan={7} className="px-4 py-14 text-center text-ink-muted">No appointments match these filters.</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -306,7 +323,15 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
 
           {tab === "proof" && <RaceTest doctors={doctors} />}
         </motion.section>
-      </AnimatePresence>
+        </AnimatePresence>
+      </motion.div>
+
+      <AppointmentDialogs
+        mode={dlg}
+        doctors={doctors}
+        onClose={() => setDlg(null)}
+        onChanged={() => void Promise.all([appts.refetch(), changes.refetch()])}
+      />
 
       <AnimatePresence>
         {confirmOpen && (

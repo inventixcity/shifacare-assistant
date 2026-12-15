@@ -3,7 +3,7 @@
 import { AlertCircle, ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ClinicDate } from "@/components/shell/clinic-date";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,12 @@ export function LoginForm() {
   const [showDemo, setShowDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    router.prefetch("/patient");
+    router.prefetch("/reception");
+    router.prefetch("/doctor");
+  }, [router]);
+
   async function signIn(e: string, p: string) {
     setLoading(true);
     setError(null);
@@ -29,7 +35,7 @@ export function LoginForm() {
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok && json.redirect) {
-        router.push(json.redirect);
+        router.replace(json.redirect);
         return;
       }
       setError(res.status === 401 ? "Wrong email or password. Please check and try again." : (json.error ?? "Something went wrong. Please try again."));
@@ -83,7 +89,7 @@ export function LoginForm() {
             </motion.div>
           ) : null}
           <Button type="submit" size="lg" className="w-full" loading={loading}>
-            Sign in <ArrowRight />
+            {loading ? "Opening your dashboard…" : <>Sign in <ArrowRight /></>}
           </Button>
         </form>
 

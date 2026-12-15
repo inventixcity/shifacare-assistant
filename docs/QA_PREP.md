@@ -30,11 +30,18 @@ Paths relative to repo root.
 19. **What rules does checkSlot apply, in order?** Weekend, doctor not working that weekday, outside hours or after last slot, not on :00/:30, in the past, already taken (`engine.ts`).
 
 ## AI
-20. **Which models?** Gemini first, Groq second (`src/lib/ai/llm.ts`, OpenAI-compatible, JSON mode, temperature 0), keys from env.
-21. **What happens when the AI is down?** `callLLMJson` throws `LLMUnavailableError`; `understand.ts` falls back to `parseWithRules` (English + Roman Urdu) and shows "AI service is busy - using built-in understanding." Booking still works.
-22. **What if the LLM returns bad JSON or a wrong date?** Output is validated with zod; failure uses the rules parser; deterministic date words override the model.
+20. **Which models?** OpenRouter first (`OPENROUTER_MODEL`, default `nvidia/nemotron-3.5-lightning:free`, plus `OPENROUTER_FALLBACK_MODELS`), then Gemini, then Groq (`src/lib/ai/llm.ts`, OpenAI-compatible, JSON mode, temperature 0). One shared 4.5 s budget (`LLM_BUDGET_MS`) covers all providers, and a provider whose key is rejected is skipped for 10 minutes. Keys come from env only.
+21. **What happens when the AI is down or slow?** `understand.ts` runs safety checks first (emergency/injection, no LLM), then a deterministic English + Roman Urdu parser fast path answers instantly when it is confident. Otherwise the LLM extracts a strict JSON intent. On any AI failure the parser answers and the UI shows a notice. Booking keeps working. Free models are slow and rate-limited, so the parser handles most requests.
+22. **What if the LLM returns bad JSON or a wrong date?** Output is validated with zod; failure uses the rules parser; deterministic date words (kal, parson, Friday, next Monday) override the model date.
 23. **How do you handle prompt injection and privacy?** `detectInjection` in `src/lib/assistant/safety.ts`; more importantly every query is scoped to the session user's id, so even a fooled model cannot read others' data. Reply shows only own appointments.
 24. **How is an emergency handled?** `detectEmergency` (English and Roman Urdu) runs before the LLM; planner returns the red emergency card with Call 1122 and books nothing.
 
 ## Auth and ops
 25. **How is auth done and what are the limits?** bcrypt password check, jose HS256 JWT in an httpOnly cookie `sc_session` (`src/lib/auth.ts`), role redirects in `src/proxy.ts`. Limits: demo accounts only, no signup, no rate limiting, polling instead of websockets for the reception live view.
+
+## Extras
+26. **How do you prove there is no double booking?** The reception "Proof" tab runs a race test: two concurrent transactions try to book the same slot; exactly one succeeds and the other gets "already booked" from the partial unique index (23505 mapped in `engine.ts`).
+27. **What is on the reception screen?** Tabs: appointments (filters by doctor, date, status), schedule board, change history, and the double-booking proof; plus Reset demo data.
+28. **How is the 3D done?** Three generated GLB models (stethoscope, heart, clinic) compressed with gltf-transform (meshopt + webp). One model travels with the scroll on the landing page; an interactive heart sits on the sign-in screen. The sign-in and hero also use a live interactive wave and real Unsplash photography.
+29. **How is it tested?** `pnpm test` (vitest: dates and the Roman Urdu parser), `node scripts/judge-e2e.mjs <url>` (17 judge scenarios) and `node scripts/smoke-logins.mjs <url>` (all demo logins).
+30. **Live links?** App https://shifacare-assistant.vercel.app, repo https://github.com/inventixcity/shifacare-assistant, video TODO.

@@ -20,16 +20,25 @@ const SUGGESTIONS = [
   "Cancel my appointment",
 ];
 
-export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; onAppointmentsChanged: () => void }) {
-  const [items, setItems] = useState<Item[]>([]);
+export function Chat({
+  firstName,
+  onAppointmentsChanged,
+  initialHistory,
+}: {
+  firstName: string;
+  onAppointmentsChanged: () => void;
+  initialHistory?: ChatMessageDTO[];
+}) {
+  const [items, setItems] = useState<Item[]>(() => (initialHistory ?? []).map((m) => ({ kind: "msg", m })));
   const [steps, setSteps] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ level: "info" | "warn"; text: string } | null>(null);
   const [input, setInput] = useState("");
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(Boolean(initialHistory));
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (initialHistory) return;
     fetch("/api/chat/history")
       .then((r) => (r.ok ? r.json() : []))
       .then((h: ChatMessageDTO[]) => setItems(h.map((m) => ({ kind: "msg", m }))))
@@ -47,7 +56,7 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
       if (!t || busy) return;
       setInput("");
       setBusy(true);
-      setSteps([]);
+      setSteps(["Understanding your request..."]);
       setNotice(null);
       setItems((p) => [
         ...p.filter((x) => x.kind !== "error"),
@@ -56,7 +65,7 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
       let failed = false;
       try {
         await streamChat(t, undefined, (e) => {
-          if (e.type === "status") setSteps((s) => [...s, e.text]);
+          if (e.type === "status") setSteps((s) => (s[s.length - 1] === e.text ? s : [...s, e.text]));
           else if (e.type === "notice") setNotice({ level: e.level, text: e.text });
           else if (e.type === "message") setItems((p) => [...p, { kind: "msg", m: e.message }]);
           else if (e.type === "error") {

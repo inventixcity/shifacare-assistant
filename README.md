@@ -5,36 +5,36 @@ Book, move and cancel clinic appointments in plain English or Roman Urdu. The AI
 - Team name: TODO
 - Members: TODO
 - Live demo: https://shifacare-assistant.vercel.app
-- Demo video: TODO
 - GitHub repository: https://github.com/inventixcity/shifacare-assistant
+- Demo video: TODO
 
 ## Stack
 
-Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, motion, Radix UI, lucide-react, Drizzle ORM + Neon Postgres, jose (JWT sessions), bcryptjs, zod, react-three-fiber (landing page), Gemini (primary LLM) with Groq fallback, vitest.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, motion, Radix UI, lucide-react, Drizzle ORM + Neon Postgres, jose (JWT sessions), bcryptjs, zod, react-three-fiber + drei, vitest. AI: OpenRouter, Gemini and Groq.
 
 ## Features
 
-- Chat assistant for patients: book, reschedule, cancel, list appointments, in English and Roman Urdu, with voice input.
-- Live status while the backend checks availability, then an explicit confirm card (old slot to new slot) before anything changes.
-- Never double-books (backend validation plus a unique database index), never changes anything without confirmation, never shows another patient's data.
+- Chat assistant for patients: book, reschedule, cancel, list appointments, in English and Roman Urdu, with voice input where the browser supports it.
+- Live status while the backend checks availability, then a confirm card (old slot to new slot). Nothing changes until the patient confirms.
+- Never double-books, never shows another patient's data.
 - Emergency detection: no booking, shows "Call 1122".
-- Reception dashboard: live appointments, filters, weekly schedule board, change history, Reset demo data.
+- Reception: tabs for appointments (filters), schedule board, change history and a double-booking proof (race test running two concurrent transactions), plus Reset demo data.
 - Doctor view: own schedule.
-- Offline rule-based fallback when AI providers are unavailable.
+- Design: ocean / mint / coral palette, live interactive wave hero, a 3D landing page and interactive heart on sign-in (three generated GLB models: stethoscope, heart, clinic, compressed with gltf-transform meshopt + webp), real Unsplash photography, hand-drawn highlighter.
 - Fixed clinic clock: Tue 15 Dec 2026, Asia/Karachi.
-
-## Design
-
-Light ocean / mint palette with a coral accent, pill buttons with a fill-on-hover animation, an interactive live wave on the sign-in screen, a 3D landing page, and real photography from Unsplash.
 
 ## Architecture: AI understands, backend decides and enforces
 
-1. The patient writes a message.
-2. `understand()` turns it into a structured intent (LLM with JSON output, validated by zod; deterministic date/time resolvers and a rules parser as cross-check and fallback).
-3. The planner calls the clinic engine, which validates working days, hours, 30-minute alignment, past times and slot conflicts against the database.
-4. Changes become a PENDING proposal. Only the patient's explicit confirmation executes it, re-validated inside a transaction and logged to the change history.
+Understanding pipeline (`src/lib/assistant/understand.ts`):
 
-The LLM never writes to the database and never sees other patients' data.
+1. Safety first: emergency and prompt-injection checks run before any LLM.
+2. A deterministic English + Roman Urdu parser answers instantly when it is confident.
+3. Otherwise the LLM extracts a strict JSON intent, validated with zod. Deterministic date words (kal, parson, Friday, next Monday) override LLM dates.
+4. On any AI failure the parser answers and the UI shows a notice.
+
+AI providers (`src/lib/ai/llm.ts`): OpenRouter first (`OPENROUTER_MODEL`, default `nvidia/nemotron-3.5-lightning:free`, plus `OPENROUTER_FALLBACK_MODELS`), then Gemini, then Groq. One shared 4.5 s budget (`LLM_BUDGET_MS`); providers whose key is rejected are skipped for 10 minutes.
+
+Backend (`src/lib/clinic/engine.ts`) decides: weekend, doctor working days, hours, 30-minute grid, not in the past versus `CLINIC_TODAY`, slot free. Writes run in transactions, and a partial UNIQUE index on booked slots (`src/db/schema.ts`) is the final guard: Postgres error 23505 is mapped to "already booked". The assistant only creates PENDING proposals; the engine re-validates on Confirm.
 
 ## Setup
 
@@ -46,11 +46,17 @@ pnpm db:seed
 pnpm dev
 ```
 
-Open http://localhost:3000. Run tests with `pnpm test`.
+Open http://localhost:3000.
 
 ## Environment variables
 
-`DATABASE_URL`, `AUTH_SECRET`, `CLINIC_TODAY`, `CLINIC_NOW_TIME`, `CLINIC_TZ`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`. See `.env.example` (no secrets are committed).
+`DATABASE_URL`, `AUTH_SECRET`, `CLINIC_TODAY`, `CLINIC_NOW_TIME`, `CLINIC_TZ`, `NEXT_PUBLIC_CLINIC_TODAY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_FALLBACK_MODELS`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`, `LLM_BUDGET_MS`. See `.env.example`; no secrets are committed.
+
+## Tests
+
+- `pnpm test` — vitest: dates and the Roman Urdu parser.
+- `node scripts/judge-e2e.mjs <url>` — 17 judge scenarios against a running app.
+- `node scripts/smoke-logins.mjs <url>` — checks all demo logins.
 
 ## Demo logins
 
@@ -71,7 +77,7 @@ The reception screen has a "Reset demo data" button that restores the seed appoi
 
 ## Known limitations
 
-- Clinic date and time are fixed for the demo, not read from the real clock.
-- Voice input depends on browser Web Speech API support.
-- Roman Urdu understanding covers common phrases; unusual wording may fall back to a clarifying question.
-- No signup, email or SMS notifications.
+- Free AI models are slow and rate-limited, so the built-in parser handles most requests.
+- Voice input depends on browser support.
+- Single clinic; no email or SMS notifications.
+- Clinic date and time are fixed for the demo.

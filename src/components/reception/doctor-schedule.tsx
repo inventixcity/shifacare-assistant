@@ -5,8 +5,8 @@ import type { AppointmentDTO } from "@/lib/contracts";
 import { usePoll } from "./use-poll";
 import { LiveDot, StatusPill } from "./ui-bits";
 
-export function DoctorSchedule({ doctorName }: { doctorName: string }) {
-  const { data, error, flash } = usePoll<AppointmentDTO>("/api/doctor/appointments", (a) => a.id);
+export function DoctorSchedule({ doctorName, initial }: { doctorName: string; initial: AppointmentDTO[] }) {
+  const { data, error, flash } = usePoll<AppointmentDTO>("/api/doctor/appointments", (a) => a.id, 4000, initial);
   const list = (data ?? [])
     .map((a) => ({ a, p: clinicParts(new Date(a.startAt)) }))
     .sort((x, y) => +new Date(x.a.startAt) - +new Date(y.a.startAt));

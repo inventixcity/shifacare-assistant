@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
+import { Environment, Lightformer, PerformanceMonitor, useGLTF } from "@react-three/drei";
 import { GlbOrFallback, ProceduralClinic, ProceduralHeart, ProceduralStethoscope } from "./models";
 
 type Kind = "stethoscope" | "heart" | "clinic";
 const KINDS: Kind[] = ["stethoscope", "heart", "clinic"];
 const MODEL = 3;
+const URLS = ["/models/stethoscope.glb", "/models/heart.glb", "/models/clinic.glb"];
+if (typeof window !== "undefined") URLS.forEach((u) => useGLTF.preload(u));
 
 function halo(color: string) {
   const c = document.createElement("canvas");
@@ -32,12 +34,25 @@ function Traveler({ reduced }: { reduced: boolean }) {
     x: 0, y: 0, s: 0.001, init: false,
     cur: "stethoscope" as Kind, m: 0, rot: 0, drag: 0, down: false, lastX: 0,
     px: 0.5, py: 0.5, ppx: 0, ppy: 0, rate: 1.1, phase: 0, lift: 0, ry: 0, rx: 0, rz: 0, frame: 0,
-    slots: [] as { el: HTMLElement; kind: Kind }[],
+    slots: [] as { el: HTMLElement; kind: Kind; l: number; t: number; w: number; h: number }[],
+    w: { stethoscope: 1, heart: 0, clinic: 0 } as Record<Kind, number>, want: "stethoscope" as Kind,
   });
   const haloTex = useMemo(() => halo("rgba(255,150,120,0.9)"), []);
 
   useEffect(() => {
     const s = st.current;
+    const refresh = () => {
+      s.slots = Array.from(document.querySelectorAll<HTMLElement>("[data-model-slot]")).map((el) => {
+        const r = el.getBoundingClientRect();
+        return { el, kind: el.dataset.modelSlot as Kind, l: r.left + window.scrollX, t: r.top + window.scrollY, w: r.width, h: r.height };
+      });
+    };
+    refresh();
+    const ro = new ResizeObserver(refresh);
+    ro.observe(document.body);
+    s.slots.forEach((q) => ro.observe(q.el));
+    window.addEventListener("resize", refresh);
+    const iv = window.setInterval(refresh, 700);
     const onMove = (e: PointerEvent) => {
       s.ppx = e.clientX;
       s.ppy = e.clientY;
@@ -49,10 +64,11 @@ function Traveler({ reduced }: { reduced: boolean }) {
       }
     };
     const inSlot = (kind: Kind, x: number, y: number) => {
-      const el = s.slots.find((q) => q.kind === kind)?.el;
-      if (!el) return false;
-      const r = el.getBoundingClientRect();
-      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      const q = s.slots.find((z) => z.kind === kind);
+      if (!q) return false;
+      const top = q.t - window.scrollY;
+      const left = q.l - window.scrollX;
+      return x >= left && x <= left + q.w && y >= top && y <= top + q.h;
     };
     const onDown = (e: PointerEvent) => {
       if (inSlot("stethoscope", e.clientX, e.clientY)) {
@@ -65,6 +81,9 @@ function Traveler({ reduced }: { reduced: boolean }) {
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("pointerup", onUp);
     return () => {
+      ro.disconnect();
+      clearInterval(iv);
+      window.removeEventListener("resize", refresh);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
@@ -76,27 +95,22 @@ function Traveler({ reduced }: { reduced: boolean }) {
     const d = Math.min(dt, 0.05);
     const vw = size.width;
     const vh = size.height;
-    if (s.frame++ % 45 === 0) {
-      s.slots = Array.from(document.querySelectorAll<HTMLElement>("[data-model-slot]")).map((el) => ({
-        el,
-        kind: el.dataset.modelSlot as Kind,
-      }));
-    }
-    // choose slot
-    let best: { kind: Kind; rect: DOMRect; vis: number; dist: number } | null = null;
+    const sy0 = window.scrollY;
+    const sx0 = window.scrollX;
+    let best: { kind: Kind; rect: { left: number; top: number; width: number; height: number }; vis: number; dist: number } | null = null;
     for (const q of s.slots) {
-      const r = q.el.getBoundingClientRect();
-      if (r.height < 20 || r.width < 20) continue;
-      const vis = (Math.min(r.bottom, vh) - Math.max(r.top, 0)) / r.height;
-      const dist = Math.abs(r.top + r.height / 2 - vh / 2);
-      if (!best || dist < best.dist) best = { kind: q.kind, rect: r, vis, dist };
+      if (q.h < 20 || q.w < 20) continue;
+      const top = q.t - sy0;
+      const vis = (Math.min(top + q.h, vh) - Math.max(top, 0)) / q.h;
+      const dist = Math.abs(top + q.h / 2 - vh / 2);
+      if (!best || dist < best.dist) best = { kind: q.kind, rect: { left: q.l - sx0, top, width: q.w, height: q.h }, vis, dist };
     }
     const active = best && best.vis >= 0.4 ? best : null;
     let sx: number, sy: number, spx: number;
     if (active) {
       sx = active.rect.left + active.rect.width / 2;
       sy = active.rect.top + active.rect.height / 2;
-      spx = active.rect.height * 0.85;
+      spx = active.rect.height * 0.9;
     } else {
       sx = vw - 36;
       sy = vh / 2;
@@ -107,7 +121,7 @@ function Traveler({ reduced }: { reduced: boolean }) {
     const tx = (sx - vw / 2) * wpp;
     const ty = -(sy - vh / 2) * wpp;
     const ts = (spx * wpp) / MODEL;
-    const lam = reduced ? 60 : 4.5;
+    const lam = reduced ? 60 : 5;
     if (!s.init) {
       s.x = tx; s.y = ty; s.s = ts; s.init = true;
     }
@@ -119,33 +133,30 @@ function Traveler({ reduced }: { reduced: boolean }) {
       root.current.scale.setScalar(s.s);
     }
 
-    // morph
-    const want = active ? active.kind : s.cur;
-    if (want !== s.cur) {
-      s.m = THREE.MathUtils.damp(s.m, 0, 9, d);
-      if (s.m < 0.03) {
-        s.cur = want;
-        s.rot = -Math.PI / 2;
-      }
-    } else {
-      s.m = THREE.MathUtils.damp(s.m, 1, 7, d);
-    }
-    s.rot = THREE.MathUtils.damp(s.rot, 0, 6, d);
-    const m = reduced ? 1 : s.m;
+    // morph: crossfade weights with eased curve, position keeps gliding
+    if (active) s.want = active.kind;
+    const first = s.frame++ < 30;
     for (const k of KINDS) {
+      const target = k === s.want ? 1 : 0;
+      s.w[k] = reduced ? target : THREE.MathUtils.damp(s.w[k], target, 5.5, d);
       const g = groups.current[k];
       if (g) {
-        g.visible = k === s.cur && m > 0.01;
-        g.scale.setScalar(Math.max(m, 0.0001));
+        const w = s.w[k];
+        const e = w * w * (3 - 2 * w);
+        g.visible = first || w > 0.004;
+        g.scale.setScalar(Math.max(e, 0.0001));
+        g.rotation.y = (1 - e) * -Math.PI / 2;
       }
     }
+    s.cur = s.want;
+    const m = s.w[s.want];
 
     // per-model response
     const t = state.clock.getElapsedTime();
     const rel = active ? (active.rect.top + active.rect.height / 2 - vh / 2) / vh : 0;
     const hover =
       !!active && active.kind === s.cur &&
-      s.ppx >= active.rect.left && s.ppx <= active.rect.right && s.ppy >= active.rect.top && s.ppy <= active.rect.bottom;
+      s.ppx >= active.rect.left && s.ppx <= active.rect.left + active.rect.width && s.ppy >= active.rect.top && s.ppy <= active.rect.top + active.rect.height;
     let ry = 0, rx = -s.py * 0.2, rz = 0, ly = 0, k = 1;
     if (s.cur === "stethoscope") {
       if (!s.down) s.drag = THREE.MathUtils.damp(s.drag, 0, 0.6, d);
@@ -168,7 +179,7 @@ function Traveler({ reduced }: { reduced: boolean }) {
     s.rz = THREE.MathUtils.damp(s.rz, rz, 4, d);
     s.lift = THREE.MathUtils.damp(s.lift, ly, 5, d);
     if (spin.current) {
-      spin.current.rotation.set(s.rx, s.ry + s.rot, s.rz);
+      spin.current.rotation.set(s.rx, s.ry, s.rz);
       spin.current.position.y = s.lift + (reduced ? 0 : Math.sin(t * 1.2) * 0.08);
       spin.current.scale.setScalar(k);
     }
