@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { notInArray } from "drizzle-orm";
 import { db, users, doctors, appointments, changeLog, proposals, chatMessages } from "@/db";
 
 const DOCTORS = [
@@ -34,6 +35,8 @@ export async function resetDemoData(): Promise<void> {
     await tx.delete(proposals);
     await tx.delete(changeLog);
     await tx.delete(appointments);
+    // Patients added at reception are not part of the seed: remove them so reset restores exactly the demo data.
+    await tx.delete(users).where(notInArray(users.id, USERS.map((u) => u.id)));
 
     for (const d of DOCTORS) {
       await tx.insert(doctors).values(d).onConflictDoUpdate({ target: doctors.id, set: d });

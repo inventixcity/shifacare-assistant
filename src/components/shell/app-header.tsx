@@ -58,30 +58,27 @@ export function AppHeader({ user }: { user: SessionUser }) {
       className="sticky top-0 z-40 px-3 pt-3 sm:px-6"
     >
       <motion.div
-        className={`relative mx-auto flex w-auto max-w-[min(72rem,calc(100vw-32px))] items-center gap-3 overflow-hidden rounded-full border border-line bg-surface/[0.92] px-3 transition-[padding,box-shadow] duration-300 sm:px-4 ${
+        className={`relative mx-auto flex w-auto max-w-[min(72rem,calc(100vw-32px))] items-center justify-between gap-6 overflow-hidden rounded-full border border-line bg-surface/[0.92] px-3 transition-[padding,box-shadow] duration-300 sm:px-4 ${
           condensed ? "py-1" : "py-2"
         } ${
           condensed ? "shadow-[0_10px_34px_rgba(14,34,51,0.12)]" : "shadow-[0_4px_18px_rgba(14,34,51,0.05)]"
         }`}
       >
-        <div className="logo-hover flex items-center gap-2.5 pl-1">
+        <div className="logo-hover flex shrink-0 items-center gap-2.5 pl-1">
           <LogoMark className="size-9 shrink-0" />
-          <motion.span
-            animate={{ width: condensed ? 0 : "auto", opacity: condensed ? 0 : 1 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="hidden overflow-hidden whitespace-nowrap text-[15px] font-extrabold tracking-tight text-ink md:block"
-          >
-            ShifaCare <span className="font-medium text-ink-muted">Family Clinic</span>
-          </motion.span>
+          <span className="hidden whitespace-nowrap text-[15px] font-extrabold tracking-tight text-ink md:block">
+            ShifaCare
+            {condensed ? null : <span className="ml-1.5 hidden font-medium text-ink-muted xl:inline">Family Clinic</span>}
+          </span>
         </div>
 
-        <nav className="relative ml-1 hidden min-w-0 items-center gap-0.5 lg:flex" aria-label="Sections">
+        <nav className="relative hidden min-w-0 items-center justify-center gap-1 lg:flex" aria-label="Sections">
           {links.map((l, i) => (
             <button
               key={l.id}
               type="button"
               onClick={() => go(i, l.id)}
-              className="relative rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink-soft transition-colors hover:text-ink"
+              className="relative whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold text-ink-soft transition-colors hover:text-ink"
             >
               {active === i ? (
                 <motion.span
@@ -95,16 +92,23 @@ export function AppHeader({ user }: { user: SessionUser }) {
           ))}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          {condensed ? null : <ClinicDate className="hidden md:inline-flex" />}
-          <span className={`${condensed ? "hidden" : "hidden sm:inline"} text-xs font-medium text-ink-muted`}>{user.role.charAt(0) + user.role.slice(1).toLowerCase()}</span>
-          <div className="flex items-center gap-2">
-            <span className="grid size-9 cursor-default place-items-center rounded-full bg-ink text-xs font-bold text-white" title={user.name}>
+        <div className="flex shrink-0 items-center">
+          {condensed ? null : (
+            <>
+              <ClinicDate className="hidden whitespace-nowrap xl:inline-flex" />
+              <span aria-hidden className="mx-4 hidden h-6 w-px bg-line xl:block" />
+            </>
+          )}
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-9 shrink-0 cursor-default place-items-center rounded-full bg-ink text-xs font-bold text-white" title={user.name}>
               {initials(user.name)}
             </span>
-            <span className="hidden whitespace-nowrap text-sm font-semibold text-ink-soft xl:inline">{user.name}</span>
+            <span className="hidden flex-col leading-tight sm:flex">
+              <span className="whitespace-nowrap text-sm font-semibold text-ink">{user.name}</span>
+              <span className="text-[11px] text-ink-muted">{user.role.charAt(0) + user.role.slice(1).toLowerCase()}</span>
+            </span>
           </div>
-          <Button variant="secondary" size="sm" onClick={logout} loading={busy}>
+          <Button variant="ghost" size="sm" className="ml-3" onClick={logout} loading={busy}>
             <LogOut /> <span className="hidden sm:inline">Logout</span>
           </Button>
         </div>

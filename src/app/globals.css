@@ -173,8 +173,8 @@ body {
   background-repeat: no-repeat;
   background-position: 0 58%;
   background-size: 0% 78%;
-  padding: 0 0.32em;
-  margin: 0 -0.12em;
+  padding: 0 0.16em;
+  margin: 0 -0.1em;
   border-radius: 0.18em 0.5em 0.22em 0.45em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -194,48 +194,34 @@ body {
 .logo-hover:hover .logo-pulse { animation: logo-draw 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes logo-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-/* Splash photo frames: an organic silhouette that slowly morphs, with a soft offset wash behind it. */
+/* Splash photo frames: a soft organic silhouette that hugs the photo and slowly breathes, with a thin offset wash. */
 .splash { position: relative; isolation: isolate; }
 .splash::before {
   content: "";
   position: absolute;
-  inset: 7% -6% -7% 6%;
+  inset: 3.5% -2.5% -3.5% 2.5%;
   z-index: -1;
-  background: rgb(47 184 155 / 0.2);
-  border-radius: 44% 56% 61% 39% / 52% 60% 40% 48%;
-  animation: splash-b 19s ease-in-out infinite;
+  background: rgb(47 184 155 / 0.22);
+  border-radius: 34% 66% 38% 62% / 30% 34% 66% 70%;
+  animation: splash-b 16s ease-in-out infinite;
 }
-.splash::after {
-  content: "";
-  position: absolute;
-  width: 22%;
-  aspect-ratio: 1;
-  right: -4%;
-  top: -5%;
-  z-index: -1;
-  background: rgb(29 111 184 / 0.16);
-  border-radius: 58% 42% 50% 50% / 46% 55% 45% 54%;
-  animation: splash-a 13s ease-in-out infinite reverse;
-}
-.splash-alt::before { inset: -6% 7% 8% -7%; background: rgb(29 111 184 / 0.14); }
-.splash-alt::after { left: -5%; right: auto; top: auto; bottom: -4%; background: rgb(255 122 89 / 0.18); }
+.splash-alt::before { inset: -3% 2.5% 3.5% -2.5%; background: rgb(29 111 184 / 0.16); }
 .splash-shape {
   overflow: hidden;
-  border-radius: 62% 38% 46% 54% / 55% 44% 56% 45%;
-  animation: splash-a 15s ease-in-out infinite;
-  box-shadow: 0 24px 60px -28px rgb(14 34 51 / 0.35);
+  border-radius: 38% 62% 34% 66% / 28% 30% 70% 72%;
+  animation: splash-a 16s ease-in-out infinite;
+  box-shadow: 0 24px 60px -30px rgb(14 34 51 / 0.35);
 }
 .splash-img { transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1); }
-.splash:hover .splash-img { transform: scale(1.05); }
+.splash:hover .splash-img { transform: scale(1.04); }
 @keyframes splash-a {
-  0%, 100% { border-radius: 62% 38% 46% 54% / 55% 44% 56% 45%; }
-  33% { border-radius: 42% 58% 55% 45% / 47% 60% 40% 53%; }
-  66% { border-radius: 55% 45% 38% 62% / 60% 41% 59% 40%; }
+  0%, 100% { border-radius: 38% 62% 34% 66% / 28% 30% 70% 72%; }
+  50% { border-radius: 30% 70% 42% 58% / 34% 26% 74% 66%; }
 }
 @keyframes splash-b {
-  0%, 100% { border-radius: 44% 56% 61% 39% / 52% 60% 40% 48%; transform: rotate(0deg); }
-  50% { border-radius: 60% 40% 42% 58% / 41% 52% 48% 59%; transform: rotate(4deg); }
+  0%, 100% { border-radius: 34% 66% 38% 62% / 30% 34% 66% 70%; }
+  50% { border-radius: 42% 58% 30% 70% / 26% 38% 62% 74%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .splash::before, .splash::after, .splash-shape { animation: none; }
+  .splash::before, .splash-shape { animation: none; }
 }

@@ -110,12 +110,15 @@ function Traveler({ reduced }: { reduced: boolean }) {
     if (active) {
       sx = active.rect.left + active.rect.width / 2;
       sy = active.rect.top + active.rect.height / 2;
-      spx = active.rect.height * 0.9;
+      spx = active.rect.height * (active.kind === "clinic" ? 0.6 : 0.9);
     } else {
       sx = vw - 36;
       sy = vh / 2;
       spx = 460 * 0.85 * 0.35;
     }
+    // Never travel over the footer: shrink away once it enters the viewport.
+    const foot = typeof document !== "undefined" ? document.querySelector("footer") : null;
+    if (!active && foot && foot.getBoundingClientRect().top < vh * 0.92) spx = 0;
     const fov = (camera as THREE.PerspectiveCamera).fov;
     const wpp = (2 * camera.position.z * Math.tan((fov * Math.PI) / 360)) / vh;
     const tx = (sx - vw / 2) * wpp;

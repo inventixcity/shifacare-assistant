@@ -6,7 +6,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { Highlight } from "@/components/ui/highlight";
 import { Button } from "@/components/ui/button";
-import { addDays, clinicParts, fmtClinicDate, fmtDayLong, fmtShort, fmtTime, isoWeekday, CLINIC_TODAY } from "@/lib/clinic/time";
+import { useToast } from "@/components/feedback/toaster";
+import { addDays, toInstant, clinicParts, fmtClinicDate, fmtDayLong, fmtShort, fmtTime, isoWeekday, CLINIC_TODAY } from "@/lib/clinic/time";
 import type { AppointmentDTO, ChangeLogDTO, DoctorDTO } from "@/lib/contracts";
 import { AppointmentDialogs, type DialogMode } from "./appointment-dialog";
 import { usePoll } from "./use-poll";
@@ -103,6 +104,8 @@ export function ReceptionDashboard({
   const [status, setStatus] = useState("");
   const [boardDoc, setBoardDoc] = useState(doctors[0]?.id ?? "");
   const [emails, setEmails] = useState<Record<string, string>>({});
+  const { toast } = useToast();
+  const [detail, setDetail] = useState<AppointmentDTO | null>(null);
   const [dlg, setDlg] = useState<DialogMode>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -153,9 +156,11 @@ export function ReceptionDashboard({
       const res = await fetch("/api/admin/reset", { method: "POST" });
       if (!res.ok) throw new Error();
       setBanner({ ok: true, text: "Demo data reset to the starting state." });
+      toast({ title: "Demo data reset", description: "Back to the three starting appointments.", variant: "success" });
       await Promise.all([appts.refetch(), changes.refetch()]);
     } catch {
       setBanner({ ok: false, text: "Could not reset demo data. Please try again." });
+      toast({ title: "Reset failed", description: "Please try again.", variant: "error" });
     } finally {
       setResetting(false);
       setConfirmOpen(false);
@@ -289,6 +294,12 @@ export function ReceptionDashboard({
 
           {tab === "schedule" && bd && (
             <div className="space-y-6">
+              <p className="text-sm text-ink-soft">Click a free slot to book it, or a booked slot to see details.</p>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-ink-muted">
+                <span className="flex items-center gap-2"><span className="size-3 rounded bg-primary" /> Booked</span>
+                <span className="flex items-center gap-2"><span className="size-3 rounded border border-dashed border-ink-muted" /> Free</span>
+                <span className="flex items-center gap-2"><span className="size-3 rounded bg-surface-2" /> Past or closed</span>
+              </div>
               <Segmented id="board" value={bd.id} onChange={setBoardDoc} options={doctors.map((d) => ({ value: d.id, label: d.name }))} />
               <div className="overflow-x-auto">
                 <div className="grid min-w-[560px] gap-2" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0,1fr))` }}>
@@ -297,36 +308,54 @@ export function ReceptionDashboard({
                     <div key={d} className="pb-1 text-center text-xs text-ink-muted">{chipLabel(d)}</div>
                   ))}
                   {slots.map((m) => (
-                    <Row key={m} time={hhmm(m)} days={days} bd={bd} cellMap={cellMap} flash={appts.flash} />
+                    <Row key={m} time={hhmm(m)} days={days} bd={bd} cellMap={cellMap} flash={appts.flash} onFree={(d, t) => setDlg({ type: "new", prefill: { doctorId: bd.id, date: d, time: t, startAt: toInstant(d, t).toISOString() } })} onBooked={setDetail} />
                   ))}
                 </div>
               </div>
-              <p className="text-sm text-ink-muted">Solid cells are booked, dashed cells are free. A moved appointment frees its old slot.</p>
+              <AnimatePresence>
+                {detail && (
+                  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={SPRING} className="rounded-3xl bg-surface-2/70 p-5">
+                    <p className="font-semibold">{detail.patientName}</p>
+                    <p className="text-sm text-ink-soft">{detail.doctorName} · {fmtShort(new Date(detail.startAt))}</p>
+                    <p className="mt-1 text-sm text-ink-muted">{detail.reason?.trim() ? detail.reason : "General consultation"}</p>
+                    <div className="mt-3 flex items-center gap-5 text-sm">
+                      <button className="text-primary hover:text-primary-deep hover:underline underline-offset-4" onClick={() => { setDlg({ type: "reschedule", appt: detail }); setDetail(null); }}>Reschedule</button>
+                      <button className="text-ink-muted hover:text-coral-deep hover:underline underline-offset-4" onClick={() => { setDlg({ type: "cancel", appt: detail }); setDetail(null); }}>Cancel</button>
+                      <button className="ml-auto text-ink-muted hover:text-ink" onClick={() => setDetail(null)}>Close</button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           )}
 
           {tab === "history" && (
-            <ol className="relative ml-2 space-y-7 border-l border-line/70 pl-7">
-              {(changes.data ?? []).map((c) => {
-                const dot = c.action === "RESCHEDULED" ? "bg-coral" : c.action === "BOOKED" ? "bg-mint" : "bg-ink-muted/50";
+            <ol className="divide-y divide-line/50">
+              {(changes.data ?? []).map((c, i) => {
+                const col = c.action === "RESCHEDULED" ? "text-coral-deep" : c.action === "BOOKED" ? "text-mint-deep" : "text-ink-muted";
+                const label = c.action === "RESCHEDULED" ? "Rescheduled" : c.action === "BOOKED" ? "Booked" : "Cancelled";
+                const t = (x: string | null) => (x ? fmtShort(new Date(x)).replace(",", "") : "");
                 return (
-                  <li key={c.id} className="relative">
-                    <span className={`absolute -left-[33px] top-1.5 size-3 rounded-full ring-4 ring-surface ${dot}`} />
-                    <p className="text-ink">{sentence(c)}</p>
-                    {c.action === "RESCHEDULED" && (
-                      <p className="mt-1.5 flex items-center gap-2 text-sm text-ink-muted">
-                        <span className="line-through">{fmtShort(new Date(c.oldStart!))}</span>
-                        <ArrowRight className="size-3.5" />
-                        <Highlight tone="amber">{fmtShort(new Date(c.newStart!))}</Highlight>
-                      </p>
-                    )}
-                    <p className="mt-1 text-xs text-ink-muted">
-                      {c.patientName} · {c.doctorName} · logged {fmtTime(new Date(c.at))}
+                  <li key={c.id} className={`py-3 ${changes.flash.has(c.id) ? "bg-coral/8" : ""}`}>
+                    <p className="text-sm">
+                      <span className={`font-semibold ${col}`}>{label}</span>
+                      <span className="text-ink-muted"> · </span>
+                      <span className="font-semibold">{c.patientName}</span>
+                      <span className="text-ink-muted"> with </span>
+                      <span className="font-semibold">{c.doctorName}</span>
+                    </p>
+                    <p className="mt-0.5 text-sm text-ink-soft">
+                      {c.action === "RESCHEDULED" && (<>{t(c.oldStart)} → <Highlight tone="amber">{t(c.newStart)}</Highlight></>)}
+                      {c.action === "BOOKED" && <Highlight tone="mint">{t(c.newStart)}</Highlight>}
+                      {c.action === "CANCELLED" && <span className="line-through">{t(c.oldStart)}</span>}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      by {c.byName} ({c.byRole === "PATIENT" ? "patient" : c.byRole.toLowerCase()}) · {fmtTime(new Date(c.at))}{i === 0 ? " · latest" : ""}
                     </p>
                   </li>
                 );
               })}
-              {changes.data && changes.data.length === 0 && <li className="text-sm text-ink-muted">No changes yet.</li>}
+              {changes.data && changes.data.length === 0 && <li className="py-3 text-sm text-ink-muted">No changes yet.</li>}
             </ol>
           )}
 
@@ -378,30 +407,34 @@ export function ReceptionDashboard({
 }
 
 function Row({
-  time, days, bd, cellMap, flash,
+  time, days, bd, cellMap, flash, onFree, onBooked,
 }: {
   time: string;
   days: string[];
   bd: DoctorDTO;
   cellMap: Map<string, AppointmentDTO>;
   flash: Set<string>;
+  onFree: (date: string, time: string) => void;
+  onBooked: (a: AppointmentDTO) => void;
 }) {
   return (
     <>
       <div className="pr-2 pt-2 text-right font-mono text-xs text-ink-muted">{time}</div>
       {days.map((d) => {
-        if (!bd.workDays.includes(isoWeekday(d))) return <div key={d} className="h-10 rounded-xl bg-surface-2/50" />;
+        if (!bd.workDays.includes(isoWeekday(d)) || d < CLINIC_TODAY) return <div key={d} className="h-10 rounded-xl bg-surface-2/50" />;
         const a = cellMap.get(`${bd.id}|${d}|${time}`);
         return a ? (
-          <div
+          <button
             key={d}
+            type="button"
             title={`${a.patientName} · ${a.reason ?? ""}`}
-            className={`flex h-10 items-center justify-center truncate rounded-xl px-1 text-sm font-medium text-white transition-colors duration-700 ${flash.has(a.id) ? "bg-coral" : "bg-primary"}`}
+            onClick={() => onBooked(a)}
+            className={`flex h-10 items-center justify-center truncate rounded-xl px-1 text-sm font-medium text-white transition-colors duration-700 ${flash.has(a.id) ? "bg-coral" : "bg-primary hover:bg-primary-deep"}`}
           >
             {a.patientName.split(" ")[0]}
-          </div>
+          </button>
         ) : (
-          <div key={d} className="h-10 rounded-xl border border-dashed border-line/60" />
+          <button key={d} type="button" aria-label={`Book ${time}`} onClick={() => onFree(d, time)} className="h-10 rounded-xl border border-dashed border-line/70 transition-colors hover:border-primary hover:bg-primary/5" />
         );
       })}
     </>

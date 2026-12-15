@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Dialog } from "radix-ui";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/feedback/toaster";
 import { Highlight } from "@/components/ui/highlight";
 import { clinicParts, fmtShort } from "@/lib/clinic/time";
 import type { AppointmentDTO, DoctorDTO, SlotOption } from "@/lib/contracts";
@@ -15,7 +16,8 @@ const field =
 type Day = { date: string; dayLabel: string; slots: { startAt: string; label: string; state: "free" | "booked" | "past" }[] };
 type Patient = { id: string; name: string; email: string };
 
-export type DialogMode = { type: "new" } | { type: "reschedule"; appt: AppointmentDTO } | { type: "cancel"; appt: AppointmentDTO } | null;
+export type Prefill = { doctorId: string; date: string; time: string; startAt: string };
+export type DialogMode = { type: "new"; prefill?: Prefill } | { type: "reschedule"; appt: AppointmentDTO } | { type: "cancel"; appt: AppointmentDTO } | null;
 
 function Shell({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   return (
@@ -59,7 +61,7 @@ export function AppointmentDialogs({
   return (
     <>
       <Sheet open={!!form} onClose={onClose}>
-        {form && <Form key={form.type === "reschedule" ? form.appt.id : "new"} mode={form} doctors={doctors} onClose={onClose} onChanged={onChanged} />}
+        {form && <Form key={form.type === "reschedule" ? form.appt.id : `new-${form.prefill?.startAt ?? ""}`} mode={form} doctors={doctors} onClose={onClose} onChanged={onChanged} />}
       </Sheet>
       <Shell open={mode?.type === "cancel"} onClose={onClose} title="Cancel this appointment?">
         {mode?.type === "cancel" && <CancelBody appt={mode.appt} onClose={onClose} onChanged={onChanged} />}
@@ -101,23 +103,30 @@ const hatch = { backgroundImage: "repeating-linear-gradient(135deg, rgba(15,34,5
 function Form({
   mode, doctors, onClose, onChanged,
 }: {
-  mode: { type: "new" } | { type: "reschedule"; appt: AppointmentDTO };
+  mode: { type: "new"; prefill?: Prefill } | { type: "reschedule"; appt: AppointmentDTO };
   doctors: DoctorDTO[];
   onClose: () => void;
   onChanged: (id?: string) => void;
 }) {
   const resched = mode.type === "reschedule" ? mode.appt : null;
+  const prefill = mode.type === "new" ? mode.prefill : undefined;
+  const { toast } = useToast();
+  const [adding, setAdding] = useState(false);
+  const [np, setNp] = useState({ name: "", phone: "", email: "" });
+  const [npBusy, setNpBusy] = useState(false);
+  const [npErr, setNpErr] = useState("");
   const [patients, setPatients] = useState<Patient[]>([]);
   const [q, setQ] = useState("");
   const [patientId, setPatientId] = useState("");
-  const [doctorId, setDoctorId] = useState(resched?.doctorId ?? doctors[0]?.id ?? "");
+  const [doctorId, setDoctorId] = useState(resched?.doctorId ?? prefill?.doctorId ?? doctors[0]?.id ?? "");
   const [days, setDays] = useState<Day[] | null>(null);
   const [loadErr, setLoadErr] = useState("");
-  const [date, setDate] = useState("");
-  const [sel, setSel] = useState<{ startAt: string; time: string } | null>(null);
+  const [date, setDate] = useState(prefill?.date ?? "");
+  const [sel, setSel] = useState<{ startAt: string; time: string } | null>(prefill ? { startAt: prefill.startAt, time: prefill.time } : null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; options?: SlotOption[] } | null>(null);
+  const didPrefill = useRef(false);
   const doctor = doctors.find((d) => d.id === doctorId);
   const currentMs = resched ? new Date(resched.startAt).getTime() : null;
 
@@ -141,7 +150,10 @@ function Form({
       const list = Array.isArray(j.days) ? j.days : [];
       setDays(list);
       setLoadErr("");
-      if (!keep) {
+      if (!keep && prefill && !didPrefill.current) {
+        didPrefill.current = true;
+        setDate(prefill.date);
+      } else if (!keep) {
         const first = resched ? list.find((d) => d.date === clinicParts(new Date(resched.startAt)).date) ?? list[0] : list.find((d) => d.slots.some((x) => x.state === "free")) ?? list[0];
         setDate(first?.date ?? "");
         setSel(null);
@@ -160,11 +172,33 @@ function Form({
   const day = days?.find((d) => d.date === date);
   const shownPatients = patients.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
 
+  async function createPatient() {
+    setNpBusy(true);
+    setNpErr("");
+    try {
+      const r = await fetch("/api/admin/patients", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(np) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setNpErr(j.error ?? "Could not create patient.");
+        toast({ title: "Could not add patient", description: j.error, variant: "error" });
+        return;
+      }
+      setPatients((p) => [...p, j as Patient]);
+      setPatientId((j as Patient).id);
+      setAdding(false);
+      setNp({ name: "", phone: "", email: "" });
+      toast({ title: `Added patient ${(j as Patient).name}`, description: (j as Patient).email, variant: "success" });
+    } finally {
+      setNpBusy(false);
+    }
+  }
+
   async function submit(o?: { date: string; time: string }) {
     const d = o?.date ?? date;
     const t = o?.time ?? sel?.time;
     if (!d || !t || (!resched && !patientId)) {
       setMsg({ ok: false, text: "Please choose a patient and a time slot." });
+      toast({ title: "Missing details", description: "Choose a patient and a time slot.", variant: "error" });
       return;
     }
     setBusy(true);
@@ -175,16 +209,23 @@ function Form({
         : await fetch("/api/admin/appointments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ patientId, doctorId, date: d, time: t, reason }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMsg({ ok: false, text: j.error ?? "Something went wrong.", options: j.options });
+        const em = j.error ?? "Something went wrong.";
+        setMsg({ ok: false, text: em, options: j.options });
+        toast({ title: resched ? "Could not reschedule" : "Could not book", description: em, variant: "error" });
         setSel(null);
         void loadDays(true);
         return;
       }
+      const who = resched?.patientName ?? patients.find((p) => p.id === patientId)?.name ?? "Patient";
+      const dn = resched?.doctorName ?? doctor?.name ?? "";
+      const when = fmtShort(new Date((j as AppointmentDTO).startAt));
+      toast({ title: `${resched ? "Rescheduled" : "Booked"} ${who} with ${dn} · ${when}`, variant: "success" });
       setMsg({ ok: true, text: resched ? "Appointment rescheduled." : "Appointment booked." });
       onChanged((j as AppointmentDTO).id);
       setTimeout(onClose, 900);
     } catch {
       setMsg({ ok: false, text: "Network error. Please try again." });
+      toast({ title: "Network error", description: "Please try again.", variant: "error" });
     } finally {
       setBusy(false);
     }
@@ -210,7 +251,27 @@ function Form({
       <div className="flex-1 space-y-7 overflow-y-auto px-8 pb-6">
         {!resched && (
           <section>
-            <h3 className="mb-2 text-xs uppercase tracking-wider text-ink-muted">Patient</h3>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-xs uppercase tracking-wider text-ink-muted">Patient</h3>
+              <button type="button" onClick={() => setAdding((v) => !v)} className="text-sm text-primary transition-colors hover:text-primary-deep">
+                {adding ? "Cancel" : "+ New patient"}
+              </button>
+            </div>
+            <AnimatePresence initial={false}>
+              {adding && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={SPRING} className="overflow-hidden">
+                  <div className="mb-3 space-y-2 rounded-3xl bg-surface-2/60 p-4">
+                    <input className={field} placeholder="Full name (required)" value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} />
+                    <input className={field} placeholder="Phone, e.g. 0300-1234567" value={np.phone} onChange={(e) => setNp({ ...np, phone: e.target.value })} />
+                    <input className={field} placeholder="Email (optional)" value={np.email} onChange={(e) => setNp({ ...np, email: e.target.value })} />
+                    {npErr && <p className="px-1 text-sm text-danger">{npErr}</p>}
+                    <div className="flex justify-end pt-1">
+                      <Button size="sm" onClick={() => void createPatient()} loading={npBusy} disabled={!np.name.trim()}>Add patient</Button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <input className={field} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patients" />
             <ul className="mt-2 space-y-1">
               {shownPatients.map((p) => (
@@ -343,6 +404,7 @@ function Form({
 }
 
 function CancelBody({ appt, onClose, onChanged }: { appt: AppointmentDTO; onClose: () => void; onChanged: (id?: string) => void }) {
+  const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   async function go() {
@@ -350,10 +412,13 @@ function CancelBody({ appt, onClose, onChanged }: { appt: AppointmentDTO; onClos
     try {
       const res = await fetch(`/api/admin/appointments/${appt.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error((await res.json()).error);
+      toast({ title: `Cancelled ${appt.patientName} with ${appt.doctorName} · ${fmtShort(new Date(appt.startAt))}`, variant: "success" });
       onChanged(appt.id);
       onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not cancel.");
+      const m = e instanceof Error ? e.message : "Could not cancel.";
+      setErr(m);
+      toast({ title: "Could not cancel", description: m, variant: "error" });
     } finally {
       setBusy(false);
     }

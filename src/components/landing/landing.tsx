@@ -55,6 +55,12 @@ const EXAMPLES = [
   "What time is Dr. Nadia free on Thursday?",
 ];
 
+const CHANGES = [
+  { k: "Rescheduled", t: "Bilal H. · Thu 17 → Fri 18, 11:00", at: "10:42", c: "#1D6FB8" },
+  { k: "Booked", t: "Rabia A. · Dr. Amna · Thu 17, 11:00", at: "10:31", c: "#2FB89B" },
+  { k: "Cancelled", t: "Usama T. · Wed 16, 16:00", at: "10:12", c: "#FF7A59" },
+];
+
 const DOC_HOURS = [
   "Dr. Nadia Rehman: Mon-Fri 10:00-13:00",
   "Dr. Kashif Mir: Mon, Wed, Fri 15:00-18:00",
@@ -271,6 +277,78 @@ function CtaSection() {
   );
 }
 
+const linkCls =
+  "relative inline-block after:absolute after:-bottom-0.5 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-white after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.22,1,0.36,1)] hover:after:scale-x-100";
+
+function SiteFooter() {
+  const cols = [
+    { h: "Clinic", items: DOC_HOURS.map((d) => ({ t: d })) },
+    { h: "Product", items: [{ t: "Assistant", href: "/login" }, { t: "Reception", href: "/login" }, { t: "How it works", href: "#how" }] },
+    { h: "Contact", items: [{ t: "Islamabad, Pakistan" }, { t: "Emergency: call 1122" }] },
+  ];
+  return (
+    <footer className="foot relative">
+      <style>{`.foot-wave .wave-text-root{min-height:0;height:140px;background:transparent}
+.foot-wave .wave-text-content{min-height:0;padding:0}
+.foot-wave .wave-text-masthead,.foot-wave .wave-text-body,.foot-wave .wave-text-support,.foot-wave .wave-text-caption,.foot-wave .wave-text-action,.foot-wave .wave-text-headline,.foot-wave h1,.foot-wave h2{display:none}
+.foot-wave .wave-text-water{background:#1D6FB8}`}</style>
+      <div className="foot-wave">
+        <WaveText headingAs="h2" eyebrow="" edition="" headline="" description="" actionLabel="" caption="" waveHeight={0.7} speed={0.8} amplitude={50} direction="right" className="h-[140px]" />
+      </div>
+      <div className="-mt-px bg-[#1D6FB8] text-white">
+        <div className={`${container} pt-6`}>
+          <div className="overflow-hidden" aria-label="ShifaCare">
+            {/* The observer sits on the row (always on screen), not on letters that start clipped below it. */}
+            <motion.div
+              className="flex text-[clamp(64px,19vw,300px)] font-extrabold leading-[0.95] tracking-tighter"
+              aria-hidden
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true, amount: 0.2 }}
+              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
+            >
+              {"ShifaCare".split("").map((ch, i) => (
+                <motion.span
+                  key={i}
+                  variants={{ hidden: { y: "105%", opacity: 0 }, show: { y: 0, opacity: 1, transition: { duration: 0.9, ease: EASE } } }}
+                  className="inline-block"
+                >
+                  {ch}
+                </motion.span>
+              ))}
+            </motion.div>
+          </div>
+          <div className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+            <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7, ease: EASE }}>
+              <p className="max-w-xs text-sm leading-relaxed text-white/85">Booking a clinic visit should take one sentence, in the language you think in.</p>
+              <p className="mt-5 text-sm font-semibold">Clinic time Tue 15 Dec 2026 &middot; 09:00 PKT</p>
+            </motion.div>
+            {cols.map((c, i) => (
+              <motion.div key={c.h} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7, delay: 0.1 * (i + 1), ease: EASE }}>
+                <p className="text-sm font-bold">{c.h}</p>
+                <ul className="mt-3 space-y-2 text-sm text-white/85">
+                  {c.items.map((it) => (
+                    <li key={it.t}>
+                      {"href" in it && it.href ? (
+                        it.href.startsWith("#") ? <a href={it.href} className={linkCls}>{it.t}</a> : <Link href={it.href} className={linkCls}>{it.t}</Link>
+                      ) : (
+                        <span className={c.h === "Contact" ? linkCls : ""}>{it.t}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            ))}
+          </div>
+          <div className="mt-12 border-t border-white/25 py-6">
+            <p className="text-xs text-white/80">&copy; 2026 ShifaCare Family Clinic &middot; Photography: Unsplash &middot; fictional clinic for a hackathon demo</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
 function ParallaxBand() {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
@@ -368,15 +446,32 @@ export function Landing() {
 
         <Doctors />
 
-        <section id="reception" className={`${container} py-24`}>
-          <div className="grid items-center gap-8 md:grid-cols-2">
-            <Reveal>
-              <Photo src="reception-desk" alt="Bright clinic reception desk" ratio="aspect-[4/3]" sizes="(min-width:768px) 45vw, 100vw" />
+        <section id="reception" className={`${container} py-20`}>
+          <div className="grid items-center gap-x-16 gap-y-8 lg:grid-cols-12">
+            <Reveal className="lg:col-span-6">
+              <Photo src="reception-desk" alt="Bright clinic reception desk" ratio="aspect-[4/3]" sizes="(min-width:1024px) 45vw, 100vw" />
             </Reveal>
-            <Reveal>
+            <Reveal className="lg:col-span-5 lg:col-start-8">
               <Eyebrow>Reception</Eyebrow>
               <h2 className="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">Reception sees it <Coral>instantly</Coral></h2>
               <p className="mt-5 max-w-md text-[17px] leading-relaxed text-[#3B4E5E]">The moment you confirm, the schedule board updates. Freed slots open up and the change history records who changed what, and when.</p>
+              <ul className="mt-7 divide-y divide-[rgba(14,34,51,0.08)] rounded-[22px] border border-[rgba(14,34,51,0.1)] bg-white">
+                {CHANGES.map((c, i) => (
+                  <motion.li
+                    key={c.t}
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.6, delay: 0.2 + i * 0.12, ease: EASE }}
+                    className="flex items-center gap-3 px-4 py-3 text-sm"
+                  >
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.c }} />
+                    <span className="font-semibold">{c.k}</span>
+                    <span className="min-w-0 flex-1 truncate text-[#3B4E5E]">{c.t}</span>
+                    <span className="shrink-0 text-xs text-[#5F7282]">{c.at}</span>
+                  </motion.li>
+                ))}
+              </ul>
             </Reveal>
           </div>
         </section>
@@ -397,38 +492,7 @@ export function Landing() {
 
         <CtaSection />
 
-        <footer className="border-t border-[rgba(14,34,51,0.1)] bg-white">
-          <div className={`${container} grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4`}>
-            <div>
-              <Logo />
-              <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#3B4E5E]">Booking a clinic visit should take one sentence, in the language you think in.</p>
-            </div>
-            <div>
-              <p className="text-sm font-bold">Clinic</p>
-              <ul className="mt-3 space-y-2 text-sm text-[#3B4E5E]">
-                {DOC_HOURS.map((d) => (<li key={d}>{d}</li>))}
-              </ul>
-            </div>
-            <div>
-              <p className="text-sm font-bold">Product</p>
-              <ul className="mt-3 space-y-2 text-sm text-[#3B4E5E]">
-                <li><Link href="/login" className="hover:text-[#1D6FB8]">Assistant</Link></li>
-                <li><Link href="/login" className="hover:text-[#1D6FB8]">Reception</Link></li>
-                <li><a href="#how" className="hover:text-[#1D6FB8]">How it works</a></li>
-              </ul>
-            </div>
-            <div>
-              <p className="text-sm font-bold">Contact</p>
-              <ul className="mt-3 space-y-2 text-sm text-[#3B4E5E]">
-                <li>Islamabad, Pakistan</li>
-                <li>Emergency: call <span className="font-bold text-[#E85D3C]">1122</span></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-[rgba(14,34,51,0.1)] px-6 py-5">
-            <p className="mx-auto max-w-7xl text-xs text-[#5F7282]">&copy; 2026 ShifaCare Family Clinic &middot; Photography: Unsplash &middot; fictional clinic for a hackathon demo</p>
-          </div>
-        </footer>
+        <SiteFooter />
       </main>
     </div>
   );
