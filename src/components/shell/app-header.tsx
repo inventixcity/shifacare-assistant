@@ -28,10 +28,15 @@ export function AppHeader({ user }: { user: SessionUser }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [condensed, setCondensed] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [active, setActive] = useState(0);
   const { scrollY, scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 24, mass: 0.4 });
-  useMotionValueEvent(scrollY, "change", (y) => setCondensed(y > 24));
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setCondensed(y > 24);
+    setHidden(y > 120 && y > prev);
+  });
 
   const links = roleLinks[user.role] ?? [];
 
@@ -51,11 +56,16 @@ export function AppHeader({ user }: { user: SessionUser }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
+    <motion.header
+      animate={{ y: hidden ? "-120%" : 0 }}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      className="sticky top-0 z-40 px-3 pt-3 sm:px-6"
+    >
       <motion.div
-        animate={{ paddingTop: condensed ? 6 : 10, paddingBottom: condensed ? 6 : 10, scale: condensed ? 0.985 : 1 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className={`relative mx-auto flex max-w-6xl items-center gap-3 overflow-hidden rounded-full border border-line bg-surface/[0.92] px-3 transition-shadow duration-300 sm:px-4 ${
+        layout
+        animate={{ scale: condensed ? 0.97 : 1 }}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+        className={`relative mx-auto flex max-w-6xl items-center gap-3 py-2 overflow-hidden rounded-full border border-line bg-surface/[0.92] px-3 transition-shadow duration-300 sm:px-4 ${
           condensed ? "shadow-[0_10px_34px_rgba(14,34,51,0.12)]" : "shadow-[0_4px_18px_rgba(14,34,51,0.05)]"
         }`}
       >
@@ -68,7 +78,7 @@ export function AppHeader({ user }: { user: SessionUser }) {
           </span>
           <motion.span
             animate={{ width: condensed ? 0 : "auto", opacity: condensed ? 0 : 1 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}
             className="hidden overflow-hidden whitespace-nowrap text-[15px] font-extrabold tracking-tight text-ink md:block"
           >
             ShifaCare <span className="font-medium text-ink-muted">Family Clinic</span>
@@ -86,7 +96,7 @@ export function AppHeader({ user }: { user: SessionUser }) {
               {active === i ? (
                 <motion.span
                   layoutId="nav-pill"
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
                   className="absolute inset-0 rounded-full bg-surface-2"
                 />
               ) : null}
@@ -97,13 +107,13 @@ export function AppHeader({ user }: { user: SessionUser }) {
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <ClinicDate className="hidden md:inline-flex" />
-          <span className={`hidden rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider uppercase sm:inline ${roleStyle[user.role] ?? ""}`}>
+          <motion.span whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.95 }} className={`hidden cursor-default rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider uppercase sm:inline ${roleStyle[user.role] ?? ""}`}>
             {user.role}
-          </span>
+          </motion.span>
           <div className="flex items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-full bg-ink text-xs font-bold text-white" title={user.name}>
+            <motion.span whileHover={{ scale: 1.1, rotate: -6 }} whileTap={{ scale: 0.92 }} transition={{ type: "spring", stiffness: 400, damping: 20 }} className="grid size-9 cursor-default place-items-center rounded-full bg-ink text-xs font-bold text-white" title={user.name}>
               {initials(user.name)}
-            </span>
+            </motion.span>
             <span className="hidden text-sm font-semibold text-ink-soft xl:inline">{user.name}</span>
           </div>
           <Button variant="secondary" size="sm" onClick={logout} loading={busy}>
@@ -120,6 +130,6 @@ export function AppHeader({ user }: { user: SessionUser }) {
       <div className="mt-2 flex justify-center md:hidden">
         <ClinicDate />
       </div>
-    </header>
+    </motion.header>
   );
 }

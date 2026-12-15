@@ -21,7 +21,7 @@ const chip: Record<string, string> = {
 
 export function DemoAccounts({ onPick, disabled }: { onPick: (a: (typeof DEMO_ACCOUNTS)[number]) => void; disabled?: boolean }) {
   return (
-    <div className="mt-8 rounded-[28px] border border-line bg-surface p-5 shadow-[0_8px_30px_rgba(15,34,51,0.06)]">
+    <div className="mt-4 rounded-[28px] border border-line bg-surface p-5 shadow-[0_8px_30px_rgba(15,34,51,0.06)]">
       <div className="flex items-baseline justify-between">
         <h3 className="text-sm font-bold">Demo accounts</h3>
         <span className="font-mono text-[11px] text-ink-muted">password: {DEMO_PASSWORD}</span>

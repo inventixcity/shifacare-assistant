@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertCircle, ArrowRight } from "lucide-react";
-import { motion } from "motion/react";
+import { AlertCircle, ArrowRight, ChevronDown } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ClinicDate } from "@/components/shell/clinic-date";
@@ -15,6 +15,7 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showDemo, setShowDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function signIn(e: string, p: string) {
@@ -81,7 +82,26 @@ export function LoginForm() {
           </Button>
         </form>
 
-        <DemoAccounts onPick={pick} disabled={loading} />
+        <Button type="button" variant="secondary" className="mt-5 w-full" onClick={() => setShowDemo((v) => !v)} aria-expanded={showDemo}>
+          {showDemo ? "Hide demo accounts" : "Use a demo account"}
+          <motion.span animate={{ rotate: showDemo ? 180 : 0 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="flex">
+            <ChevronDown />
+          </motion.span>
+        </Button>
+        <AnimatePresence initial={false}>
+          {showDemo ? (
+            <motion.div
+              key="demo"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 32 }}
+              className="overflow-hidden"
+            >
+              <DemoAccounts onPick={pick} disabled={loading} />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </motion.div>
     </section>
   );

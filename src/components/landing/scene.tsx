@@ -4,97 +4,68 @@ import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Float, Lightformer, PerformanceMonitor } from "@react-three/drei";
-import {
-  GlbOrFallback,
-  ProceduralCalendar,
-  ProceduralClinic,
-  ProceduralHeart,
-  ProceduralPill,
-  ProceduralStethoscope,
-} from "./models";
-
-type Kf = { x: number[]; y: number[]; s: number[] };
-// stages: 0 hero, 1 how, 2 doctors, 3 safety, 4 cta. x is a fraction of half the viewport width.
-const KF: Record<string, Kf> = {
-  steth: { x: [0.62, 0.95, 0.95, 0.95, 0.95], y: [0.35, 0.3, 0.3, 0.3, 0.3], s: [1, 0, 0, 0, 0] },
-  calendar: { x: [0.95, 0.55, 0.95, 0.95, 0.95], y: [0, 0, 0, 0, 0], s: [0, 1, 0, 0, 0] },
-  pill: { x: [0.95, 0.95, 0.55, 0.95, 0.95], y: [0, 0, 0.1, 0, 0], s: [0, 0, 1, 0, 0] },
-  heart: { x: [0.95, 0.95, 0.95, 0.6, 0.95], y: [0, 0, 0, 0.1, 0], s: [0, 0, 0, 1, 0] },
-  clinic: { x: [0.95, 0.95, 0.95, 0.95, 0.5], y: [0, 0, 0, 0, 0.1], s: [0, 0, 0, 0, 1] },
-};
-
-const ss = (t: number) => t * t * (3 - 2 * t);
-function sample(a: number[], stage: number) {
-  const i = Math.min(Math.floor(stage), a.length - 2);
-  const f = ss(Math.min(1, Math.max(0, stage - i)));
-  return a[i] + (a[i + 1] - a[i]) * f;
-}
+import { GlbOrFallback, ProceduralHeart, ProceduralStethoscope } from "./models";
 
 type Pointer = MutableRefObject<{ x: number; y: number }>;
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const ease = (t: number) => t * t * (3 - 2 * t);
 
-function Actor({
-  id,
-  stage,
-  pointer,
-  reduced,
-  baseScale = 1,
-  children,
-}: {
-  id: keyof typeof KF;
-  stage: MutableRefObject<number>;
-  pointer: Pointer;
-  reduced: boolean;
-  baseScale?: number;
-  children: React.ReactNode;
-}) {
-  const outer = useRef<THREE.Group>(null);
-  const tilt = useRef<THREE.Group>(null);
-  const cur = useRef({ x: 0, y: 0, s: 0, init: false });
-  const viewport = useThree((s) => s.viewport);
-  useFrame((_, dt) => {
-    const o = outer.current;
-    const t = tilt.current;
-    if (!o || !t) return;
-    const k = KF[id];
-    const mobile = viewport.width < 7;
-    const st = reduced ? 0 : stage.current;
-    const tx = sample(k.x, st) * (viewport.width / 2) * (mobile ? 0.25 : 0.62);
-    const ty = sample(k.y, st) + (mobile ? 1.3 : 0);
-    const ts = sample(k.s, st) * baseScale * (mobile ? 0.62 : 1);
-    const c = cur.current;
-    if (!c.init) {
-      c.x = tx; c.y = ty; c.s = ts; c.init = true;
-    }
+function Models({ variant, progress, pointer, reduced }: { variant: "hero" | "show"; progress: MutableRefObject<number>; pointer: Pointer; reduced: boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const steth = useRef<THREE.Group>(null);
+  const heart = useRef<THREE.Group>(null);
+  const cur = useRef({ ry: 0, rx: 0, ss: variant === "hero" ? 1 : 1, sh: 0, k: 1 });
+  useFrame((st, dt) => {
     const d = Math.min(dt, 0.05);
-    c.x = THREE.MathUtils.damp(c.x, tx, 4, d);
-    c.y = THREE.MathUtils.damp(c.y, ty, 4, d);
-    c.s = THREE.MathUtils.damp(c.s, ts, 4, d);
-    o.visible = c.s > 0.01;
-    o.position.set(c.x, c.y, 0);
-    o.scale.setScalar(Math.max(c.s, 0.0001));
-    o.rotation.y = (1 - Math.min(1, c.s / (baseScale * (mobile ? 0.62 : 1)))) * Math.PI * 1.2;
-    const p = pointer.current;
-    t.rotation.y = THREE.MathUtils.damp(t.rotation.y, p.x * 0.45, 5, d);
-    t.rotation.x = THREE.MathUtils.damp(t.rotation.x, -p.y * 0.3, 5, d);
+    const c = cur.current;
+    const p = reduced ? 0 : progress.current;
+    const t = st.clock.getElapsedTime();
+    let ss = 1, sh = 0, k = 1, ry: number;
+    if (variant === "hero") {
+      ry = reduced ? -0.25 : Math.sin(t * 0.45) * 0.28 + pointer.current.x * 0.5;
+    } else {
+      ss = 1 - ease(clamp((p - 0.28) / 0.22));
+      sh = ease(clamp((p - 0.42) / 0.22));
+      k = 0.9 + 0.18 * Math.sin(clamp(p) * Math.PI);
+      ry = p * Math.PI * 2 + pointer.current.x * 0.3;
+    }
+    const rx = -pointer.current.y * 0.25;
+    c.ry = THREE.MathUtils.damp(c.ry, ry, 4, d);
+    c.rx = THREE.MathUtils.damp(c.rx, rx, 4, d);
+    c.ss = THREE.MathUtils.damp(c.ss, ss, 5, d);
+    c.sh = THREE.MathUtils.damp(c.sh, sh, 5, d);
+    c.k = THREE.MathUtils.damp(c.k, k, 5, d);
+    if (root.current) {
+      root.current.rotation.set(c.rx, c.ry, 0);
+      root.current.scale.setScalar(c.k);
+    }
+    if (steth.current) {
+      steth.current.visible = c.ss > 0.01;
+      steth.current.scale.setScalar(Math.max(c.ss, 0.0001));
+    }
+    if (heart.current) {
+      heart.current.visible = c.sh > 0.01;
+      heart.current.scale.setScalar(Math.max(c.sh, 0.0001));
+    }
   });
   return (
-    <group ref={outer}>
-      <Float speed={reduced ? 0 : 1.4} rotationIntensity={0.18} floatIntensity={0.35}>
-        <group ref={tilt}>{children}</group>
-      </Float>
-    </group>
+    <Float speed={reduced ? 0 : 1.3} rotationIntensity={0.1} floatIntensity={0.3}>
+      <group ref={root}>
+        <group ref={steth}>
+          <GlbOrFallback url="/models/stethoscope.glb">
+            <ProceduralStethoscope />
+          </GlbOrFallback>
+        </group>
+        {variant === "show" && (
+          <group ref={heart}>
+            <GlbOrFallback url="/models/heart.glb">
+              <ProceduralHeart />
+            </GlbOrFallback>
+          </group>
+        )}
+      </group>
+    </Float>
   );
-}
-
-function Rig({ stage, reduced }: { stage: MutableRefObject<number>; reduced: boolean }) {
-  useFrame((s, dt) => {
-    const st = reduced ? 0 : stage.current;
-    const z = 8.5 - Math.sin(Math.min(st, 4) * Math.PI) * 0.0 + Math.sin(st * 1.3) * 0.4;
-    s.camera.position.z = THREE.MathUtils.damp(s.camera.position.z, z, 3, Math.min(dt, 0.05));
-    s.camera.position.y = THREE.MathUtils.damp(s.camera.position.y, 0.3 - st * 0.08, 3, Math.min(dt, 0.05));
-    s.camera.lookAt(0, 0, 0);
-  });
-  return null;
 }
 
 function Kick({ reduced }: { reduced: boolean }) {
@@ -107,72 +78,56 @@ function Kick({ reduced }: { reduced: boolean }) {
   return null;
 }
 
-export default function Scene({ stage }: { stage: MutableRefObject<number> }) {
+export default function Scene({ variant, progress }: { variant: "hero" | "show"; progress: MutableRefObject<number> }) {
   const pointer = useRef({ x: 0, y: 0 });
-  const [visible, setVisible] = useState(true);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [tabVisible, setTabVisible] = useState(true);
+  const [inView, setInView] = useState(true);
   const [reduced, setReduced] = useState(false);
   const [dpr, setDpr] = useState(1.5);
 
   useEffect(() => {
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const onVis = () => setVisible(!document.hidden);
+    const onVis = () => setTabVisible(!document.hidden);
     const onMove = (e: PointerEvent) => {
       pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
     };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pointermove", onMove, { passive: true });
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: "100px" });
+    if (wrap.current) io.observe(wrap.current);
     return () => {
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pointermove", onMove);
+      io.disconnect();
     };
   }, []);
 
   return (
-    <Canvas
-      dpr={[1, dpr]}
-      frameloop={reduced ? "demand" : visible ? "always" : "never"}
-      camera={{ position: [0, 0.3, 8.5], fov: 35 }}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance", stencil: false }}
-      style={{ background: "transparent" }}
-    >
-      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} />
-      <Kick reduced={reduced} />
-      <Rig stage={stage} reduced={reduced} />
-      <hemisphereLight args={["#FFFFFF", "#CFE6EE", 0.9]} />
-      <directionalLight position={[4, 6, 5]} intensity={1.5} />
-      <pointLight position={[-4, 2, 3]} intensity={25} color="#BFE3F5" />
-      <pointLight position={[3, -2, 4]} intensity={18} color="#FFD9CC" />
-      <Environment frames={1} resolution={64}>
-        <Lightformer form="rect" intensity={3} position={[0, 5, 4]} scale={[10, 4, 1]} color="#FFFFFF" />
-        <Lightformer form="rect" intensity={2} position={[-5, 1, 2]} scale={[3, 6, 1]} color="#BFE3F5" />
-        <Lightformer form="rect" intensity={1.5} position={[5, -1, 3]} scale={[3, 5, 1]} color="#CFF5EA" />
-        <Lightformer form="ring" intensity={2} position={[0, 2, -5]} scale={6} color="#FFFFFF" />
-      </Environment>
-
-      <Actor id="steth" stage={stage} pointer={pointer} reduced={reduced}>
-        <GlbOrFallback url="/models/stethoscope.glb">
-            <ProceduralStethoscope />
-          </GlbOrFallback>
-      </Actor>
-      <Actor id="calendar" stage={stage} pointer={pointer} reduced={reduced}>
-        <GlbOrFallback url="/models/calendar.glb">
-          <ProceduralCalendar />
-        </GlbOrFallback>
-      </Actor>
-      <Actor id="pill" stage={stage} pointer={pointer} reduced={reduced}>
-        <ProceduralPill />
-      </Actor>
-      <Actor id="heart" stage={stage} pointer={pointer} reduced={reduced}>
-        <GlbOrFallback url="/models/heart.glb">
-          <ProceduralHeart />
-        </GlbOrFallback>
-      </Actor>
-      <Actor id="clinic" stage={stage} pointer={pointer} reduced={reduced}>
-        <GlbOrFallback url="/models/clinic.glb">
-          <ProceduralClinic />
-        </GlbOrFallback>
-      </Actor>
-    </Canvas>
+    <div ref={wrap} className="h-full w-full">
+      <Canvas
+        dpr={[1, dpr]}
+        frameloop={reduced ? "demand" : tabVisible && inView ? "always" : "never"}
+        camera={{ position: [0, 0, 8.5], fov: 35 }}
+        gl={{ antialias: true, alpha: true, powerPreference: "high-performance", stencil: false }}
+        style={{ background: "transparent" }}
+      >
+        <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(1.5)} />
+        <Kick reduced={reduced} />
+        <hemisphereLight args={["#FFFFFF", "#CFE6EE", 0.9]} />
+        <directionalLight position={[4, 6, 5]} intensity={1.5} />
+        <pointLight position={[-4, 2, 3]} intensity={25} color="#BFE3F5" />
+        <pointLight position={[3, -2, 4]} intensity={18} color="#FFD9CC" />
+        <pointLight position={[0, 3, -4]} intensity={30} color="#9FE8D6" />
+        <Environment frames={1} resolution={64}>
+          <Lightformer form="rect" intensity={3} position={[0, 5, 4]} scale={[10, 4, 1]} color="#FFFFFF" />
+          <Lightformer form="rect" intensity={2} position={[-5, 1, 2]} scale={[3, 6, 1]} color="#BFE3F5" />
+          <Lightformer form="rect" intensity={1.5} position={[5, -1, 3]} scale={[3, 5, 1]} color="#CFF5EA" />
+          <Lightformer form="ring" intensity={2} position={[0, 2, -5]} scale={6} color="#FFFFFF" />
+        </Environment>
+        <Models variant={variant} progress={progress} pointer={pointer} reduced={reduced} />
+      </Canvas>
+    </div>
   );
 }
