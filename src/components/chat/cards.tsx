@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, CalendarCheck, CalendarX, Phone, Siren, CheckCircle2, XCircle } from "lucide-react";
+import { Highlight } from "@/components/ui/highlight";
 import { Button } from "@/components/ui/button";
 import { fmtFull, fmtShort } from "@/lib/clinic/time";
 import type { AppointmentDTO, Card, ChatMessageDTO } from "@/lib/contracts";
@@ -185,9 +186,8 @@ function ConfirmCard({
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="relative flex-1 rounded-2xl border-2 border-mint bg-mint/15 px-4 py-3"
           >
-            <span className="absolute -top-2.5 right-3 rounded-full bg-coral px-2 py-0.5 text-[10px] font-bold tracking-wider text-white">NEW</span>
             <div className="font-mono text-[10px] uppercase tracking-wider text-mint-deep">{card.oldStart ? "Moves to" : "Booking"}</div>
-            <div className="text-sm font-semibold text-mint-deep">{fmtFull(new Date(card.newStart))}</div>
+            <div className="text-sm font-semibold text-mint-deep"><Highlight tone="mint">{fmtFull(new Date(card.newStart))}</Highlight></div>
           </motion.div>
         )}
       </div>

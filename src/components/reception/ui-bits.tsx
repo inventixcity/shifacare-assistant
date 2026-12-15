@@ -1,31 +1,22 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { animate, useReducedMotion } from "motion/react";
+import { Highlight } from "@/components/ui/highlight";
 import type { AppointmentDTO } from "@/lib/contracts";
 
 export function StatusPill({ status }: { status: AppointmentDTO["status"] }) {
-  const booked = status === "BOOKED";
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-        booked ? "bg-mint/15 text-mint-deep" : "bg-surface-2 text-ink-muted"
-      }`}
-    >
-      <span className={`size-1.5 rounded-full ${booked ? "bg-mint" : "bg-ink-muted/60"}`} />
-      {booked ? "Booked" : "Cancelled"}
-    </span>
+  return status === "BOOKED" ? (
+    <span className="font-semibold text-mint-deep">Booked</span>
+  ) : (
+    <span className="text-ink-muted line-through">Cancelled</span>
   );
 }
 
 export function LiveDot({ error }: { error?: boolean }) {
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-ink-soft">
-      <span className="relative flex size-2.5">
-        {!error && <span className="absolute inline-flex size-full animate-ping rounded-full bg-coral opacity-70" />}
-        <span className={`relative inline-flex size-2.5 rounded-full ${error ? "bg-amber" : "bg-coral"}`} />
-      </span>
-      {error ? "Reconnecting" : "Live"}
-    </span>
+  return error ? (
+    <span className="text-sm text-ink-muted">Reconnecting</span>
+  ) : (
+    <Highlight tone="mint">Live</Highlight>
   );
 }
 

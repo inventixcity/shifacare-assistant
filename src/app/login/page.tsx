@@ -5,7 +5,7 @@ export const metadata = { title: "Sign in — ShifaCare" };
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <main className="grid min-h-[100svh] lg:grid-cols-2">
       <LoginVisual />
       <LoginForm />
     </main>

@@ -95,9 +95,13 @@ export async function callLLMJson(opts: {
   messages: LLMMessage[];
   timeoutMs?: number;
 }): Promise<{ data: unknown; provider: LLMProvider }> {
-  const timeoutMs = opts.timeoutMs ?? 9000;
+  // One shared budget for all providers: a slow free model must never make the patient wait.
+  const budgetMs = opts.timeoutMs ?? Number(process.env.LLM_BUDGET_MS || 4500);
+  const deadline = Date.now() + budgetMs;
   const errors: string[] = [];
   for (const p of providers()) {
+    const timeoutMs = deadline - Date.now();
+    if (timeoutMs < 800) break;
     if (!p.key) continue;
     if ((dead.get(p.name) ?? 0) > Date.now()) continue;
     try {

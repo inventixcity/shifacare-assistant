@@ -53,7 +53,7 @@ export function AppointmentsPanel({ refreshKey }: { refreshKey: number }) {
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <CalendarDays className="size-4 text-primary" /> My appointments
         </h2>
-        <span className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 font-mono text-[10px] text-ink-soft">
+        <span className="flex items-center gap-1.5 font-mono text-[10px] text-ink-soft">
           <span className="size-1.5 rounded-full bg-coral" /> {fmtClinicDate()}
         </span>
       </div>
@@ -114,8 +114,8 @@ export function AppointmentsPanel({ refreshKey }: { refreshKey: number }) {
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        cancelled ? "bg-danger/10 text-danger" : "bg-mint/20 text-mint-deep"
+                      className={`shrink-0 text-[11px] font-semibold ${
+                        cancelled ? "text-danger" : "text-mint-deep"
                       }`}
                     >
                       {cancelled ? "Cancelled" : "Booked"}

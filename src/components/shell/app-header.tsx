@@ -8,12 +8,6 @@ import { Button } from "@/components/ui/button";
 import type { SessionUser } from "@/lib/contracts";
 import { ClinicDate } from "./clinic-date";
 
-const roleStyle: Record<string, string> = {
-  PATIENT: "bg-primary/10 text-primary-deep",
-  RECEPTION: "bg-mint/15 text-mint-deep",
-  DOCTOR: "bg-amber/25 text-ink",
-};
-
 const roleLinks: Record<string, { label: string; id: string }[]> = {
   PATIENT: [{ label: "Assistant", id: "assistant" }, { label: "Appointments", id: "appointments" }],
   RECEPTION: [{ label: "Appointments", id: "appointments" }, { label: "Schedule", id: "schedule" }, { label: "History", id: "history" }, { label: "Proof", id: "proof" }],
@@ -108,14 +102,12 @@ export function AppHeader({ user }: { user: SessionUser }) {
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <ClinicDate className="hidden md:inline-flex" />
-          <span className={`hidden cursor-default rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider uppercase sm:inline ${roleStyle[user.role] ?? ""}`}>
-            {user.role}
-          </span>
+          <span className="hidden text-xs font-medium text-ink-muted sm:inline">{user.role.charAt(0) + user.role.slice(1).toLowerCase()}</span>
           <div className="flex items-center gap-2">
             <span className="grid size-9 cursor-default place-items-center rounded-full bg-ink text-xs font-bold text-white" title={user.name}>
               {initials(user.name)}
             </span>
-            <span className="hidden text-sm font-semibold text-ink-soft xl:inline">{user.name}</span>
+            <span className="hidden whitespace-nowrap text-sm font-semibold text-ink-soft xl:inline">{user.name}</span>
           </div>
           <Button variant="secondary" size="sm" onClick={logout} loading={busy}>
             <LogOut /> <span className="hidden sm:inline">Logout</span>

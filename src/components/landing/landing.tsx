@@ -16,6 +16,7 @@ import {
 import Lenis from "lenis";
 import { WaveText } from "@/components/effects/wave-text";
 import { Button } from "@/components/ui/button";
+import { Highlight } from "@/components/ui/highlight";
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 
@@ -56,9 +57,9 @@ const NAV = [
   { id: "safety", label: "Safety" },
 ];
 
-const Coral = ({ children }: { children: React.ReactNode }) => <em className="not-italic text-[#FF7A59]">{children}</em>;
+const Coral = ({ children }: { children: React.ReactNode }) => <Highlight tone="coral">{children}</Highlight>;
 const Eyebrow = ({ children }: { children: React.ReactNode }) => (
-  <p className="font-mono text-xs uppercase tracking-widest text-[#1F8F78]">{children}</p>
+  <p className="text-sm font-semibold text-[#1F8F78]">{children}</p>
 );
 const cardCls = "h-full rounded-[28px] border border-[rgba(14,34,51,0.1)] bg-white p-7 shadow-[0_8px_30px_rgba(14,34,51,0.06)]";
 const container = "mx-auto w-full max-w-7xl px-6";
@@ -148,13 +149,7 @@ function Nav() {
           ))}
         </motion.div>
         <motion.div layout="position" className="flex items-center gap-2">
-          <span className="hidden items-center gap-2 whitespace-nowrap font-mono text-[11px] text-[#3B4E5E] xl:flex">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FF7A59] opacity-70" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FF7A59]" />
-            </span>
-            Clinic date: Tue 15 Dec 2026
-          </span>
+          <span className="hidden whitespace-nowrap text-xs font-medium text-[#3B4E5E] xl:block">Clinic date <Highlight tone="amber">Tue 15 Dec 2026</Highlight></span>
           <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
             <Link href="/login">Sign in</Link>
           </Button>
@@ -260,73 +255,50 @@ export function Landing() {
       <style>{`@keyframes sc-marquee{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 .sc-marquee{animation:sc-marquee 40s linear infinite;will-change:transform}
 @media (prefers-reduced-motion:reduce){.sc-marquee{animation:none}}
-.landing-band .wave-text-root{min-height:0;height:300px}
-.landing-band .wave-text-content{min-height:0;padding:0}
-.landing-band .wave-text-masthead,.landing-band .wave-text-body,.landing-band .wave-text-support,.landing-band .wave-text-caption,.landing-band .wave-text-headline{display:none}`}</style>
+.landing-hero .wave-text-content{padding-top:104px}
+.landing-hero .wave-text-headline{font-size:clamp(48px,7cqw,128px);line-height:0.95}
+.landing-hero .wave-text-support{width:46%}
+@container (max-width: 600px){.landing-hero .wave-text-headline{font-size:clamp(44px,13cqw,80px)}}
+`}</style>
 
       <Nav />
 
       <main>
-        <section id="top" className="pt-28">
-          <div className={`${container} grid items-center gap-8 pb-10 lg:grid-cols-2`}>
-            <div>
-              <motion.span
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, ease: EASE }}
-                className="inline-flex items-center gap-2 rounded-full border border-[rgba(14,34,51,0.12)] bg-white px-4 py-1.5 font-mono text-xs font-medium text-[#1F8F78]"
-              >
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FF7A59] opacity-70" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FF7A59]" />
-                </span>
-                Clinic date: Tue 15 Dec 2026
-              </motion.span>
-              <motion.h1
-                initial={{ opacity: 0, y: 36 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.1, ease: EASE }}
-                className="mt-6 text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl xl:text-7xl"
-              >
-                Book your clinic visit in <Coral>plain words</Coral>
-              </motion.h1>
-              <motion.p
-                initial={{ opacity: 0, y: 28 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.25, ease: EASE }}
-                className="mt-6 max-w-md text-lg leading-relaxed text-[#3B4E5E]"
-              >
-                English or Roman Urdu. The assistant checks the real schedule, you confirm, reception sees it instantly.
-              </motion.p>
-              <motion.div
-                initial={{ opacity: 0, y: 28 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.4, ease: EASE }}
-                className="mt-8 flex flex-wrap gap-3"
-              >
-                <Button asChild variant="primary" size="lg"><Link href="/login">Open the assistant</Link></Button>
-                <Button asChild variant="secondary" size="lg"><a href="#how">See how it works</a></Button>
-              </motion.div>
-            </div>
-            <div className="h-[340px] sm:h-[460px] lg:h-[540px]">
-              <Scene variant="hero" progress={heroProgress} />
-            </div>
+        <section id="top" className="landing-hero relative">
+          <WaveText
+            eyebrow="ShifaCare Family Clinic"
+            edition="Clinic date: Tue 15 Dec 2026"
+            headline={"Book your clinic\nvisit in plain words."}
+            description="English or Roman Urdu. The assistant checks the real schedule, you confirm, reception sees it instantly."
+            actionLabel=""
+            caption="Move the pointer through the water to make a ripple."
+            waveHeight={0.5}
+            speed={0.9}
+            amplitude={120}
+            direction="left"
+            className="min-h-[100svh]"
+          />
+          <div className="absolute right-[4.5vw] top-[92px] z-10 hidden h-[min(34vh,270px)] w-[24vw] max-w-[360px] lg:block">
+            <Scene variant="hero" progress={heroProgress} />
           </div>
-          <div className="landing-band">
-            <WaveText
-              headingAs="h2"
-              eyebrow=""
-              edition=""
-              headline=""
-              description=""
-              actionLabel=""
-              caption=""
-              waveHeight={0.5}
-              speed={0.9}
-              amplitude={70}
-              direction="left"
-              className="h-[300px]"
-            />
+          <div className="pointer-events-none absolute bottom-[110px] left-[clamp(24px,4.5vw,80px)] z-10 flex flex-col items-start gap-4">
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.3, ease: EASE }}
+              className="pointer-events-auto text-sm font-semibold text-white"
+            >
+              Clinic date <Highlight tone="amber" className="text-[#0E2233]">Tue 15 Dec 2026</Highlight>
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.45, ease: EASE }}
+              className="pointer-events-auto flex flex-wrap gap-3"
+            >
+              <Button asChild variant="coral" size="lg"><Link href="/login">Open the assistant</Link></Button>
+              <Button asChild variant="secondary" size="lg"><a href="#how">See how it works</a></Button>
+            </motion.div>
           </div>
         </section>
 
@@ -341,7 +313,7 @@ export function Landing() {
                 {STEPS.map((s, i) => (
                   <Reveal key={s.t} delay={i * 0.07}>
                     <div className={cardCls}>
-                      <span className="font-mono text-3xl font-bold text-[#FF7A59]">0{i + 1}</span>
+                      <span className="text-3xl font-extrabold text-[#FF7A59]">0{i + 1}</span>
                       <h3 className="mt-3 text-lg font-bold">{s.t}</h3>
                       <p className="mt-2 text-[15px] leading-relaxed text-[#3B4E5E]">{s.d}</p>
                     </div>
@@ -370,7 +342,7 @@ export function Landing() {
                   <div className="p-6">
                     <h3 className="text-lg font-bold">{d.n}</h3>
                     <p className="text-sm font-semibold text-[#1D6FB8]">{d.r}</p>
-                    <p className="mt-3 font-mono text-xs text-[#3B4E5E]">{d.d} <span className="text-[#1F8F78]">{d.h}</span></p>
+                    <p className="mt-3 text-sm text-[#3B4E5E]">{d.d} <span className="text-[#1F8F78]">{d.h}</span></p>
                   </div>
                 </div>
               </Reveal>
@@ -398,7 +370,7 @@ export function Landing() {
         <div className="overflow-hidden border-y border-[rgba(14,34,51,0.1)] bg-white py-5">
           <div className="sc-marquee flex w-max gap-4">
             {[...EXAMPLES, ...EXAMPLES].map((e, i) => (
-              <span key={i} className="whitespace-nowrap rounded-full border border-[rgba(29,111,184,0.25)] bg-[#F3F7F8] px-5 py-2 font-mono text-sm text-[#145392]">
+              <span key={i} className="whitespace-nowrap px-4 text-lg font-medium text-[#145392]">
                 &ldquo;{e}&rdquo;
               </span>
             ))}
@@ -420,7 +392,7 @@ export function Landing() {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-sm text-[#5F7282]">
             <span className="font-bold text-[#0E2233]">ShifaCare</span>
             <span>In an emergency call 1122. The assistant never gives medical advice.</span>
-            <span className="font-mono text-xs">Photography: Unsplash</span>
+            <span className="text-xs">Photography: Unsplash</span>
           </div>
         </footer>
       </main>

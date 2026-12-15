@@ -114,3 +114,46 @@ body {
   --ink-soft: #6ccfb8;
   --vermilion: #ff7a59;
 }
+
+/* Hand-drawn highlighter marker (see components/ui/highlight.tsx). */
+.hl {
+  --hl: 255 209 102;
+  color: inherit;
+  background-color: transparent;
+  background-image:
+    linear-gradient(100deg, rgb(var(--hl) / 0) 0.6%, rgb(var(--hl) / 0.82) 2.6%, rgb(var(--hl) / 0.58) 6%, rgb(var(--hl) / 0.38) 92%, rgb(var(--hl) / 0.72) 96.5%, rgb(var(--hl) / 0) 99%),
+    linear-gradient(183deg, rgb(var(--hl) / 0) 0%, rgb(var(--hl) / 0.28) 8%, rgb(var(--hl) / 0) 16%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  padding: 0.08em 0.38em 0.04em;
+  margin: 0 -0.12em;
+  border-radius: 0.75em 0.3em 0.85em 0.25em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: hl-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hl-amber { --hl: 255 209 102; }
+.hl-mint { --hl: 111 222 196; }
+.hl-coral { --hl: 255 158 130; }
+.hl-ocean { --hl: 140 196 245; }
+@keyframes hl-draw {
+  from { background-size: 0% 100%; }
+  to { background-size: 100% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hl { animation: none; }
+}
+
+/* Wave used purely as a decorative water band (login): no text, rules or actions. */
+.login-wave .wave-text-masthead,
+.login-wave .wave-text-caption,
+.login-wave .wave-text-action,
+.login-wave h1,
+.login-wave h2,
+.login-wave p {
+  display: none !important;
+}
+.login-wave {
+  background: transparent !important;
+  min-height: 0 !important;
+}

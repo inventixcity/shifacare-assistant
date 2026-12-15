@@ -51,11 +51,16 @@ export function LoginForm() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-md"
+        className="mx-auto w-full max-w-[420px]"
       >
-        <ClinicDate />
-        <h2 className="mt-5 text-4xl font-extrabold tracking-tight">Welcome <span className="text-coral-deep">back</span></h2>
-        <p className="mt-1.5 text-sm text-ink-soft">Sign in to manage appointments at ShifaCare Family Clinic.</p>
+        <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-primary to-mint text-white">
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </span>
+        <h2 className="mt-6 text-[40px] leading-tight font-bold tracking-tight">Welcome back</h2>
+        <p className="mt-2 text-sm text-ink-soft">Sign in to manage your appointments.</p>
+        <div className="mt-3"><ClinicDate /></div>
 
         <form
           className="mt-7 space-y-4"

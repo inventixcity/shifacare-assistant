@@ -4,6 +4,7 @@ import { RaceTest } from "@/components/race/race-test";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, RotateCcw } from "lucide-react";
+import { Highlight } from "@/components/ui/highlight";
 import { Button } from "@/components/ui/button";
 import { addDays, clinicParts, fmtClinicDate, fmtDayLong, fmtShort, fmtTime, isoWeekday, CLINIC_TODAY } from "@/lib/clinic/time";
 import type { AppointmentDTO, ChangeLogDTO, DoctorDTO } from "@/lib/contracts";
@@ -69,6 +70,18 @@ function sentence(c: ChangeLogDTO): string {
   if (c.action === "BOOKED") return `Booked ${f(c.newStart)} with ${c.doctorName} by ${who}`;
   if (c.action === "CANCELLED") return `Cancelled ${f(c.oldStart)} with ${c.doctorName} by ${who}`;
   return `Rescheduled from ${f(c.oldStart)} to ${f(c.newStart)} by ${who}`;
+}
+
+function LatestLine({ c }: { c: ChangeLogDTO }) {
+  const t = (s: string | null) => (s ? fmtShort(new Date(s)) : "");
+  const who = `${c.byName} (${c.byRole === "PATIENT" ? "patient" : c.byRole.toLowerCase()})`;
+  if (c.action === "RESCHEDULED")
+    return (
+      <span>
+        Rescheduled from {t(c.oldStart)} to <Highlight tone="amber">{t(c.newStart)}</Highlight> by {who}
+      </span>
+    );
+  return <span>{sentence(c)}</span>;
 }
 
 export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
@@ -192,9 +205,8 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
             <div className="space-y-6">
               {latest && (
                 <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-                  <span className="size-2 rounded-full bg-coral" />
                   <span className="font-medium text-ink">Latest change</span>
-                  <span>{sentence(latest)}</span>
+                  <LatestLine c={latest} />
                 </p>
               )}
               <div className="flex flex-wrap gap-3">
@@ -279,7 +291,7 @@ export function ReceptionDashboard({ doctors }: { doctors: DoctorDTO[] }) {
                       <p className="mt-1.5 flex items-center gap-2 text-sm text-ink-muted">
                         <span className="line-through">{fmtShort(new Date(c.oldStart!))}</span>
                         <ArrowRight className="size-3.5" />
-                        <span className="font-medium text-coral-deep">{fmtShort(new Date(c.newStart!))}</span>
+                        <Highlight tone="amber">{fmtShort(new Date(c.newStart!))}</Highlight>
                       </p>
                     )}
                     <p className="mt-1 text-xs text-ink-muted">

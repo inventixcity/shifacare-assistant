@@ -13,12 +13,6 @@ export const DEMO_ACCOUNTS = [
   { email: "amna@shifacare.example", name: "Dr. Amna Farooq", role: "Doctor" },
 ] as const;
 
-const chip: Record<string, string> = {
-  Patient: "bg-primary/10 text-primary-deep",
-  Reception: "bg-mint/15 text-mint-deep",
-  Doctor: "bg-amber/20 text-ink",
-};
-
 export function DemoAccounts({ onPick, disabled }: { onPick: (a: (typeof DEMO_ACCOUNTS)[number]) => void; disabled?: boolean }) {
   return (
     <div className="mt-4 rounded-[28px] border border-line bg-surface p-5 shadow-[0_8px_30px_rgba(15,34,51,0.06)]">
@@ -40,7 +34,7 @@ export function DemoAccounts({ onPick, disabled }: { onPick: (a: (typeof DEMO_AC
                 <span className="block truncate text-[13px] font-semibold">{a.name}</span>
                 <span className="block truncate font-mono text-[10px] text-ink-muted">{a.email.split("@")[0]}@</span>
               </span>
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${chip[a.role]}`}>{a.role}</span>
+              <span className="shrink-0 text-[11px] text-ink-muted">{a.role}</span>
             </button>
           </li>
         ))}
