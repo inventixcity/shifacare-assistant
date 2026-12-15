@@ -13,7 +13,7 @@ export type UnderstandInput = {
   pending: { kind: string; doctorName: string; oldStart: string | null; newStart: string | null } | null;
   lastOptions: SlotOption[] | null;
 };
-export type UnderstandResult = { intent: Intent; source: "gemini" | "groq" | "rules"; notice?: string };
+export type UnderstandResult = { intent: Intent; source: "openrouter" | "gemini" | "groq" | "rules"; notice?: string };
 
 const FALLBACK_NOTICE = "AI service is busy \u2014 using built-in understanding.";
 

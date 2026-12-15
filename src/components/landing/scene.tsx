@@ -10,7 +10,7 @@ type Pointer = MutableRefObject<{ x: number; y: number }>;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
 
-function Models({ variant, progress, pointer, reduced }: { variant: "hero" | "show"; progress: MutableRefObject<number>; pointer: Pointer; reduced: boolean }) {
+function Models({ variant, progress, pointer, reduced, drag }: { variant: "hero" | "show"; progress: MutableRefObject<number>; pointer: Pointer; reduced: boolean; drag: MutableRefObject<{ yaw: number; down: boolean }> }) {
   const root = useRef<THREE.Group>(null);
   const steth = useRef<THREE.Group>(null);
   const heart = useRef<THREE.Group>(null);
@@ -20,9 +20,10 @@ function Models({ variant, progress, pointer, reduced }: { variant: "hero" | "sh
     const c = cur.current;
     const p = reduced ? 0 : progress.current;
     const t = st.clock.getElapsedTime();
+    if (!drag.current.down) drag.current.yaw = THREE.MathUtils.damp(drag.current.yaw, 0, 0.6, d);
     let ss = 1, sh = 0, k = 1, ry: number;
     if (variant === "hero") {
-      ry = reduced ? -0.25 : Math.sin(t * 0.45) * 0.28 + pointer.current.x * 0.5;
+      ry = reduced ? -0.25 : Math.sin(t * 0.45) * 0.28 + pointer.current.x * 0.5 + drag.current.yaw;
     } else {
       ss = 1 - ease(clamp((p - 0.28) / 0.22));
       sh = ease(clamp((p - 0.42) / 0.22));
@@ -81,6 +82,8 @@ function Kick({ reduced }: { reduced: boolean }) {
 export default function Scene({ variant, progress }: { variant: "hero" | "show"; progress: MutableRefObject<number> }) {
   const pointer = useRef({ x: 0, y: 0 });
   const wrap = useRef<HTMLDivElement>(null);
+  const drag = useRef({ yaw: 0, down: false });
+  const lastX = useRef(0);
   const [tabVisible, setTabVisible] = useState(true);
   const [inView, setInView] = useState(true);
   const [reduced, setReduced] = useState(false);
@@ -105,7 +108,24 @@ export default function Scene({ variant, progress }: { variant: "hero" | "show";
   }, []);
 
   return (
-    <div ref={wrap} className="h-full w-full">
+    <div
+      ref={wrap}
+      className={`h-full w-full ${variant === "hero" ? "cursor-grab active:cursor-grabbing" : ""}`}
+      style={{ touchAction: "pan-y" }}
+      onPointerDown={(e) => {
+        if (variant !== "hero") return;
+        drag.current.down = true;
+        lastX.current = e.clientX;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (!drag.current.down) return;
+        drag.current.yaw += (e.clientX - lastX.current) * 0.01;
+        lastX.current = e.clientX;
+      }}
+      onPointerUp={() => (drag.current.down = false)}
+      onPointerCancel={() => (drag.current.down = false)}
+    >
       <Canvas
         dpr={[1, dpr]}
         frameloop={reduced ? "demand" : tabVisible && inView ? "always" : "never"}
@@ -126,7 +146,7 @@ export default function Scene({ variant, progress }: { variant: "hero" | "show";
           <Lightformer form="rect" intensity={1.5} position={[5, -1, 3]} scale={[3, 5, 1]} color="#CFF5EA" />
           <Lightformer form="ring" intensity={2} position={[0, 2, -5]} scale={6} color="#FFFFFF" />
         </Environment>
-        <Models variant={variant} progress={progress} pointer={pointer} reduced={reduced} />
+        <Models variant={variant} progress={progress} pointer={pointer} reduced={reduced} drag={drag} />
       </Canvas>
     </div>
   );

@@ -112,9 +112,9 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
         {loaded && items.length === 0 && !busy && (
           <div className="flex flex-col items-center px-2 py-10 text-center">
             <motion.div
-              initial={{ scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="mb-4 grid size-14 place-items-center rounded-full bg-primary text-white shadow-[0_8px_30px_rgba(29,111,184,0.35)]"
             >
               <Sparkles className="size-6" />
@@ -142,7 +142,7 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.35 + i * 0.07, ease: [0.22, 1, 0.36, 1] }}
-                  whileTap={{ scale: 0.96 }}
+                  
                   onClick={() => send(s)}
                   className="rounded-full border border-line bg-surface px-4 py-2 text-sm text-ink-soft transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-white"
                 >
@@ -172,9 +172,9 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
           ) : it.m.role === "user" ? (
             <motion.div
               key={it.m.id}
-              initial={{ opacity: 0, y: 12, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ type: "spring", stiffness: 340, damping: 26 }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="flex justify-end"
             >
               <div className="max-w-[85%] whitespace-pre-wrap rounded-[24px] rounded-br-md bg-primary px-4 py-2.5 text-sm leading-relaxed text-white shadow-[0_4px_14px_rgba(29,111,184,0.25)] sm:max-w-[75%]">
@@ -236,7 +236,7 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
           </div>
         )}
         <form
-          className="flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 pl-5 shadow-[0_8px_30px_rgba(15,34,51,0.10)] transition focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15"
+          className="flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 pl-5 shadow-[0_8px_30px_rgba(15,34,51,0.10)] transition focus-within:border-[#1D6FB8]/40 focus-within:ring-2 focus-within:ring-[#1D6FB8]/25"
           onSubmit={(e) => {
             e.preventDefault();
             send(input);
@@ -246,11 +246,11 @@ export function Chat({ firstName, onAppointmentsChanged }: { firstName: string; 
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Type your request, e.g. kal 4 baje appointment chahiye"
-            className="h-10 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
+            className="h-10 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none focus:outline-none focus-visible:outline-none ring-0 placeholder:text-ink-muted"
           />
           <VoiceButton onText={(t) => setInput((v) => (v ? v + " " : "") + t)} />
           <motion.button
-            whileTap={{ scale: 0.92 }}
+            
             type="submit"
             disabled={busy || !input.trim()}
             aria-label="Send"

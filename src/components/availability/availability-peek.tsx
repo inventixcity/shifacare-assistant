@@ -135,7 +135,7 @@ export function AvailabilityPeek({
                           onPick?.(`Book ${doc.full} on ${day.dayLabel.split(" ")[0]} ${dnum} ${mn} at ${time}`);
                         }}
                         initial={false}
-                        animate={changed.has(k) && !reduce ? { scale: [1, 1.35, 1] } : { scale: 1 }}
+                        animate={{ opacity: changed.has(k) && !reduce ? [1, 0.4, 1] : 1 }}
                         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                         className={`rounded-md px-1 py-0.5 font-mono text-[9px] leading-none transition-colors ${cls}`}
                       >

@@ -77,7 +77,7 @@ export function AppointmentsPanel({ refreshKey }: { refreshKey: number }) {
                   key={a.id}
                   layout
                   initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0, scale: hot ? [1, 1.03, 1] : 1 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                   className="relative min-w-[250px] shrink-0 overflow-hidden rounded-2xl border border-line bg-bg p-3 lg:min-w-0"
                 >

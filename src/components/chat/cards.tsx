@@ -30,12 +30,12 @@ export function MessageCard({
             {card.options.map((o, i) => (
               <motion.button
                 key={o.startAt + i}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.06 }}
                 disabled={!isLatest}
                 onClick={() => onSend(`Book ${o.label} with ${o.doctorName}`)}
-                whileTap={{ scale: 0.96 }} className="rounded-full border border-primary/30 bg-surface px-4 py-2 text-left text-sm font-medium text-primary transition-colors duration-300 hover:bg-primary hover:text-white disabled:opacity-50"
+                 className="rounded-full border border-primary/30 bg-surface px-4 py-2 text-left text-sm font-medium text-primary transition-colors duration-300 hover:bg-primary hover:text-white disabled:opacity-50"
               >
                 <span className="block">{o.label}</span>
                 <span className="block text-[11px] font-normal opacity-70">{o.doctorName}</span>
@@ -73,15 +73,15 @@ export function MessageCard({
     case "success":
       return (
         <motion.div
-          initial={{ scale: 0.94, opacity: 0, y: 8 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          transition={{ type: "spring", stiffness: 320, damping: 24 }}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="mt-2 flex w-full items-center gap-4 rounded-[28px] border border-mint/40 bg-mint/10 p-4"
         >
           <motion.span
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 400, damping: 15, delay: 0.15 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="grid size-12 shrink-0 place-items-center rounded-full bg-mint text-white"
           >
             <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
@@ -170,8 +170,9 @@ function ConfirmCard({
         )}
         {card.oldStart && card.newStart && (
           <motion.span
-            animate={{ x: [0, 5, 0] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="grid shrink-0 place-items-center self-center text-coral"
           >
             <ArrowRight className="size-6 rotate-90 sm:rotate-0" />
@@ -179,9 +180,9 @@ function ConfirmCard({
         )}
         {card.newStart && (
           <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 300, damping: 22, delay: 0.1 }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="relative flex-1 rounded-2xl border-2 border-mint bg-mint/15 px-4 py-3"
           >
             <span className="absolute -top-2.5 right-3 rounded-full bg-coral px-2 py-0.5 text-[10px] font-bold tracking-wider text-white">NEW</span>

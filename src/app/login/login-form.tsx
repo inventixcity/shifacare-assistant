@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowRight, ChevronDown } from "lucide-react";
+import { AlertCircle, ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -84,9 +84,7 @@ export function LoginForm() {
 
         <Button type="button" variant="secondary" className="mt-5 w-full" onClick={() => setShowDemo((v) => !v)} aria-expanded={showDemo}>
           {showDemo ? "Hide demo accounts" : "Use a demo account"}
-          <motion.span animate={{ rotate: showDemo ? 180 : 0 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="flex">
-            <ChevronDown />
-          </motion.span>
+          {showDemo ? <ChevronUp /> : <ChevronDown />}
         </Button>
         <AnimatePresence initial={false}>
           {showDemo ? (

@@ -16,7 +16,7 @@ const roleStyle: Record<string, string> = {
 
 const roleLinks: Record<string, { label: string; id: string }[]> = {
   PATIENT: [{ label: "Assistant", id: "assistant" }, { label: "Appointments", id: "appointments" }],
-  RECEPTION: [{ label: "Overview", id: "overview" }, { label: "Schedule", id: "schedule" }, { label: "History", id: "history" }],
+  RECEPTION: [{ label: "Appointments", id: "appointments" }, { label: "Schedule", id: "schedule" }, { label: "History", id: "history" }, { label: "Proof", id: "proof" }],
   DOCTOR: [{ label: "My schedule", id: "schedule" }],
 };
 
@@ -52,6 +52,7 @@ export function AppHeader({ user }: { user: SessionUser }) {
 
   function go(i: number, id: string) {
     setActive(i);
+    window.location.hash = id;
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -107,13 +108,13 @@ export function AppHeader({ user }: { user: SessionUser }) {
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <ClinicDate className="hidden md:inline-flex" />
-          <motion.span whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.95 }} className={`hidden cursor-default rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider uppercase sm:inline ${roleStyle[user.role] ?? ""}`}>
+          <span className={`hidden cursor-default rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider uppercase sm:inline ${roleStyle[user.role] ?? ""}`}>
             {user.role}
-          </motion.span>
+          </span>
           <div className="flex items-center gap-2">
-            <motion.span whileHover={{ scale: 1.1, rotate: -6 }} whileTap={{ scale: 0.92 }} transition={{ type: "spring", stiffness: 400, damping: 20 }} className="grid size-9 cursor-default place-items-center rounded-full bg-ink text-xs font-bold text-white" title={user.name}>
+            <span className="grid size-9 cursor-default place-items-center rounded-full bg-ink text-xs font-bold text-white" title={user.name}>
               {initials(user.name)}
-            </motion.span>
+            </span>
             <span className="hidden text-sm font-semibold text-ink-soft xl:inline">{user.name}</span>
           </div>
           <Button variant="secondary" size="sm" onClick={logout} loading={busy}>

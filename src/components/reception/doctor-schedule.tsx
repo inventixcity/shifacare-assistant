@@ -1,6 +1,5 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
 import { clinicParts, fmtClinicDate, fmtDayLong, fmtTime } from "@/lib/clinic/time";
 import type { AppointmentDTO } from "@/lib/contracts";
 import { usePoll } from "./use-poll";
@@ -15,30 +14,26 @@ export function DoctorSchedule({ doctorName }: { doctorName: string }) {
   list.forEach((x) => groups.set(x.p.date, [...(groups.get(x.p.date) ?? []), x]));
 
   return (
-    <main id="schedule" className="scroll-mt-28 mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-wider text-ink-muted">My schedule</p>
-          <h1 className="text-3xl font-semibold tracking-tight">{doctorName}</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink-soft">
-            <CalendarDays className="size-4 text-primary" /> Clinic date: {fmtClinicDate()}
-          </span>
-          <LiveDot error={error} />
-        </div>
-      </div>
+    <main className="mx-auto w-full max-w-3xl space-y-8 px-4 py-10 sm:px-6">
+      <header className="flex flex-wrap items-center gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight">{doctorName}</h1>
+        <LiveDot error={error} />
+        <span className="text-sm text-ink-muted">Clinic date: {fmtClinicDate()}</span>
+      </header>
 
       {data && groups.size === 0 && (
-        <div className="rounded-[28px] border border-line bg-surface p-10 text-center text-ink-muted">No appointments yet.</div>
+        <div className="rounded-[28px] bg-surface p-12 text-center text-ink-muted shadow-[0_8px_30px_rgba(15,34,51,0.06)]">No appointments yet.</div>
       )}
       {[...groups.entries()].map(([date, items]) => (
-        <section key={date} className="rounded-[28px] border border-line bg-surface p-6 shadow-[0_8px_30px_rgba(15,34,51,0.06)]">
-          <h2 className="mb-3 text-lg font-semibold">{fmtDayLong(date)}</h2>
-          <ul className="divide-y divide-line/60">
+        <section key={date} className="rounded-[28px] bg-surface p-6 shadow-[0_8px_30px_rgba(15,34,51,0.06)] sm:p-8">
+          <h2 className="mb-2 text-lg font-semibold">{fmtDayLong(date)}</h2>
+          <ul>
             {items.map(({ a }) => (
-              <li key={a.id} className={`flex items-center gap-4 py-3 transition-colors duration-700 ${flash.has(a.id) ? "bg-coral/10" : ""}`}>
-                <span className="w-16 rounded-full bg-primary/10 py-1 text-center font-mono text-sm text-primary-deep">{fmtTime(new Date(a.startAt))}</span>
+              <li key={a.id} className="relative flex items-center gap-5 border-t border-line/50 py-5 first:border-t-0">
+                <span
+                  className={`absolute inset-y-3 -left-3 w-1 rounded-full bg-coral transition-opacity duration-1000 ${flash.has(a.id) ? "opacity-100" : "opacity-0"}`}
+                />
+                <span className="w-14 font-mono text-sm text-primary">{fmtTime(new Date(a.startAt))}</span>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{a.patientName}</p>
                   <p className="truncate text-sm text-ink-muted">{a.reason ?? "General visit"}</p>

@@ -1,7 +1,7 @@
 import "server-only";
 
 export type LLMMessage = { role: "user" | "assistant"; content: string };
-export type LLMProvider = "gemini" | "groq";
+export type LLMProvider = "openrouter" | "gemini" | "groq";
 
 export class LLMUnavailableError extends Error {
   constructor(message = "No AI provider is available") {
@@ -14,6 +14,12 @@ type ProviderCfg = { name: LLMProvider; url: string; key: string | undefined; mo
 
 function providers(): ProviderCfg[] {
   return [
+    {
+      name: "openrouter",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      key: process.env.OPENROUTER_API_KEY,
+      model: process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
+    },
     {
       name: "gemini",
       url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -42,6 +48,9 @@ function parseJsonLoose(raw: string): unknown {
   }
 }
 
+/** Providers whose key was rejected recently (name -> retry-after timestamp). */
+const dead = new Map<LLMProvider, number>();
+
 async function callOne(p: ProviderCfg, system: string, messages: LLMMessage[], timeoutMs: number): Promise<unknown> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -53,14 +62,24 @@ async function callOne(p: ProviderCfg, system: string, messages: LLMMessage[], t
       messages: [{ role: "system", content: system }, ...messages],
     };
     if (p.name === "gemini" && /2\.5-flash/.test(p.model)) body.reasoning_effort = "none";
+    const headers: Record<string, string> = { "Content-Type": "application/json", Authorization: `Bearer ${p.key}` };
+    if (p.name === "openrouter") {
+      const extra = (process.env.OPENROUTER_FALLBACK_MODELS || "").split(",").map((m) => m.trim()).filter(Boolean);
+      if (extra.length) body.models = [p.model, ...extra].slice(0, 3);
+      headers["X-Title"] = "ShifaCare Assistant";
+    }
     const res = await fetch(p.url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.key}` },
+      headers,
       body: JSON.stringify(body),
       signal: ctrl.signal,
       cache: "no-store",
     });
-    if (!res.ok) throw new Error(`${p.name} HTTP ${res.status}`);
+    if (!res.ok) {
+      // A rejected key will not start working mid-demo: skip that provider for a while so replies stay fast.
+      if (res.status === 401 || res.status === 403) dead.set(p.name, Date.now() + 10 * 60_000);
+      throw new Error(`${p.name} HTTP ${res.status}`);
+    }
     const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const content = json.choices?.[0]?.message?.content;
     if (!content) throw new Error(`${p.name} returned empty content`);
@@ -70,7 +89,7 @@ async function callOne(p: ProviderCfg, system: string, messages: LLMMessage[], t
   }
 }
 
-/** Calls Gemini first, then Groq (OpenAI-compatible, JSON mode, temperature 0). */
+/** Calls OpenRouter first, then Gemini, then Groq (OpenAI-compatible, JSON mode, temperature 0). */
 export async function callLLMJson(opts: {
   system: string;
   messages: LLMMessage[];
@@ -80,6 +99,7 @@ export async function callLLMJson(opts: {
   const errors: string[] = [];
   for (const p of providers()) {
     if (!p.key) continue;
+    if ((dead.get(p.name) ?? 0) > Date.now()) continue;
     try {
       const data = await callOne(p, opts.system, opts.messages, timeoutMs);
       return { data, provider: p.name };

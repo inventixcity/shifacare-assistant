@@ -8,7 +8,6 @@ import { Plus } from "lucide-react";
 import {
   motion,
   useMotionValueEvent,
-  useMotionValue,
   useScroll,
   useSpring,
   useTransform,
@@ -86,29 +85,6 @@ function Photo({ src, alt, ratio, sizes, className = "" }: { src: string; alt: s
   );
 }
 
-function Magnetic({ children }: { children: React.ReactNode }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const sx = useSpring(x, { stiffness: 220, damping: 16 });
-  const sy = useSpring(y, { stiffness: 220, damping: 16 });
-  return (
-    <motion.div
-      style={{ x: sx, y: sy }}
-      onPointerMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        x.set((e.clientX - (r.left + r.width / 2)) * 0.3);
-        y.set((e.clientY - (r.top + r.height / 2)) * 0.3);
-      }}
-      onPointerLeave={() => {
-        x.set(0);
-        y.set(0);
-      }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 function Nav() {
   const [active, setActive] = useState("");
   const [small, setSmall] = useState(false);
@@ -182,11 +158,9 @@ function Nav() {
           <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
             <Link href="/login">Sign in</Link>
           </Button>
-          <Magnetic>
-            <Button asChild variant="primary" size="sm">
-              <Link href="/login">Open the assistant</Link>
-            </Button>
-          </Magnetic>
+          <Button asChild variant="primary" size="sm">
+            <Link href="/login">Open the assistant</Link>
+          </Button>
         </motion.div>
         <motion.div style={{ scaleX: bar }} className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-[#FF7A59]" />
       </motion.nav>

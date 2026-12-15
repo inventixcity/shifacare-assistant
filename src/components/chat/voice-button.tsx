@@ -65,7 +65,7 @@ export function VoiceButton({ onText }: { onText: (t: string) => void }) {
           listening ? "bg-danger text-white" : "bg-surface text-ink-soft hover:bg-surface-2"
         }`}
       >
-        {listening && <span className="absolute inset-0 animate-ping rounded-full bg-danger/40" />}
+        {listening && <span className="absolute inset-0 animate-pulse rounded-full bg-danger/40" />}
         {listening ? <MicOff className="relative size-4" /> : <Mic className="relative size-4" />}
       </button>
     </div>

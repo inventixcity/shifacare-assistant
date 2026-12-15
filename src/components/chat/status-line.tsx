@@ -2,7 +2,7 @@
 import { motion } from "motion/react";
 import { Check } from "lucide-react";
 
-const spring = { type: "spring", stiffness: 380, damping: 28 } as const;
+const spring = { duration: 0.4, ease: [0.22, 1, 0.36, 1] } as const;
 
 /** Live checklist of progress steps; the last one is active (coral pulse), finished ones tick mint. */
 export function StatusLine({ steps }: { steps: string[] }) {
@@ -10,8 +10,8 @@ export function StatusLine({ steps }: { steps: string[] }) {
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 12, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
       transition={spring}
       className="relative w-full max-w-[92%] overflow-hidden rounded-[28px] border border-line bg-surface p-5 shadow-[0_8px_30px_rgba(15,34,51,0.06)] sm:max-w-[420px]"
@@ -35,13 +35,13 @@ export function StatusLine({ steps }: { steps: string[] }) {
             >
               {active ? (
                 <span className="relative grid size-5 shrink-0 place-items-center bg-surface">
-                  <span className="absolute size-5 animate-ping rounded-full bg-coral/40" />
+                  <span className="absolute size-5 animate-[sc-fade_1.6s_ease-in-out_infinite] rounded-full bg-coral/30" />
                   <span className="size-2.5 rounded-full bg-coral" />
                 </span>
               ) : (
                 <motion.span
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
                   transition={spring}
                   className="relative grid size-5 shrink-0 place-items-center rounded-full bg-mint text-white"
                 >
@@ -57,7 +57,7 @@ export function StatusLine({ steps }: { steps: string[] }) {
         })}
       </ul>
       <style>{`
-        @keyframes sc-bar{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+        @keyframes sc-fade{0%,100%{opacity:.2}50%{opacity:.9}}@keyframes sc-bar{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
         @keyframes sc-dots{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
         .sc-dots::after{content:" ...";animation:sc-dots 1.2s infinite}
         @media (prefers-reduced-motion:reduce){.sc-dots::after{animation:none}}

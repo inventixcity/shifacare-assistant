@@ -24,14 +24,12 @@ export function LoginVisual() {
           className="relative aspect-[5/4] w-full max-w-lg overflow-hidden rounded-[28px] shadow-[0_20px_60px_rgba(14,34,51,0.2)]"
         >
           <Image src="/images/doctor-nadia.webp" alt="A doctor smiling with a patient at ShifaCare" fill priority sizes="512px" className="object-cover" />
-          <motion.div
-            animate={{ y: [0, -5, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+          <div
             className="absolute right-4 bottom-4 rounded-[20px] bg-surface p-3 shadow-[0_10px_30px_rgba(14,34,51,0.2)]"
           >
             <ClinicDate className="border-0 bg-transparent p-0" />
             <p className="mt-1 pl-4 text-xs font-semibold text-ink">3 doctors · Mon–Fri</p>
-          </motion.div>
+          </div>
         </motion.div>
       </div>
 
