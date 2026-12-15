@@ -1,7 +1,8 @@
 "use client";
 
-import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Component, Suspense, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
+import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 
 const OCEAN = "#1D6FB8";
@@ -17,45 +18,73 @@ class Boundary extends Component<{ fallback: ReactNode; children: ReactNode }, {
   }
 }
 
-function Glb({ url }: { url: string }) {
+function Glb({ url, size = 2.6 }: { url: string; size?: number }) {
   const { scene } = useGLTF(url);
-  const obj = useMemo(() => {
+  const { obj, mats } = useMemo(() => {
     const c = scene.clone(true);
+    const mats: THREE.Material[] = [];
+    c.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.isMesh && mesh.material) {
+        const mm = Array.isArray(mesh.material) ? mesh.material.map((x) => x.clone()) : mesh.material.clone();
+        mesh.material = mm;
+        (Array.isArray(mm) ? mm : [mm]).forEach((x) => {
+          x.transparent = true;
+          x.opacity = 0;
+          mats.push(x);
+        });
+      }
+    });
     const box = new THREE.Box3().setFromObject(c);
-    const size = box.getSize(new THREE.Vector3());
+    const dim = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
-    const k = 2.6 / Math.max(size.x, size.y, size.z || 1);
     const g = new THREE.Group();
     c.position.sub(center);
     g.add(c);
-    g.scale.setScalar(k);
-    return g;
-  }, [scene]);
-  return <primitive object={obj} />;
+    g.scale.setScalar(size / Math.max(dim.x, dim.y, dim.z || 1));
+    return { obj: g, mats };
+  }, [scene, size]);
+  const wrap = useRef<THREE.Group>(null);
+  const t = useRef(0);
+  useFrame((_, dt) => {
+    t.current = THREE.MathUtils.damp(t.current, 1, 3, Math.min(dt, 0.05));
+    const v = t.current;
+    mats.forEach((x) => {
+      x.opacity = v;
+      if (v > 0.995) x.transparent = false;
+    });
+    wrap.current?.scale.setScalar(0.85 + 0.15 * v);
+  });
+  return (
+    <group ref={wrap} scale={0.85}>
+      <primitive object={obj} />
+    </group>
+  );
 }
 
-/** Uses /models/<name>.glb when it exists, otherwise the procedural fallback. */
-export function GlbOrFallback({ url, children }: { url: string; children: ReactNode }) {
-  const [ok, setOk] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    fetch(url, { method: "HEAD" })
-      .then((r) => {
-        const type = r.headers.get("content-type") ?? "";
-        if (alive && r.ok && !type.includes("text/html")) setOk(true);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [url]);
-  if (!ok) return <>{children}</>;
+/** Loads /models/<name>.glb (fades in); procedural fallback only if the file fails to load. */
+export function GlbOrFallback({ url, size, children }: { url: string; size?: number; children: ReactNode }) {
   return (
     <Boundary fallback={<>{children}</>}>
-      <Suspense fallback={<>{children}</>}>
-        <Glb url={url} />
+      <Suspense fallback={null}>
+        <Glb url={url} size={size} />
       </Suspense>
     </Boundary>
+  );
+}
+
+export function ProceduralClinic() {
+  return (
+    <group>
+      <mesh position={[0, -0.3, 0]}>
+        <boxGeometry args={[2.4, 1.5, 1.4]} />
+        <meshStandardMaterial color="#FFFFFF" roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.55, 0]}>
+        <boxGeometry args={[2.6, 0.2, 1.6]} />
+        <meshStandardMaterial color={OCEAN} roughness={0.35} />
+      </mesh>
+    </group>
   );
 }
 

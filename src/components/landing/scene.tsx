@@ -4,65 +4,64 @@ import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Float, Lightformer, PerformanceMonitor } from "@react-three/drei";
-import { GlbOrFallback, ProceduralHeart, ProceduralStethoscope } from "./models";
+import { GlbOrFallback, ProceduralClinic, ProceduralHeart, ProceduralStethoscope } from "./models";
 
 type Pointer = MutableRefObject<{ x: number; y: number }>;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (t: number) => t * t * (3 - 2 * t);
 
-function Models({ variant, progress, pointer, reduced, drag }: { variant: "hero" | "show"; progress: MutableRefObject<number>; pointer: Pointer; reduced: boolean; drag: MutableRefObject<{ yaw: number; down: boolean }> }) {
+type Variant = "hero" | "show" | "clinic";
+type Drag = MutableRefObject<{ yaw: number; down: boolean; hover: boolean }>;
+
+function Models({ variant, progress, pointer, reduced, drag }: { variant: Variant; progress: MutableRefObject<number>; pointer: Pointer; reduced: boolean; drag: Drag }) {
   const root = useRef<THREE.Group>(null);
-  const steth = useRef<THREE.Group>(null);
-  const heart = useRef<THREE.Group>(null);
-  const cur = useRef({ ry: 0, rx: 0, ss: variant === "hero" ? 1 : 1, sh: 0, k: 1 });
+  const cur = useRef({ ry: 0, rx: 0, rz: 0, y: 0, rate: 1.1 });
+  const phase = useRef(0);
   useFrame((st, dt) => {
     const d = Math.min(dt, 0.05);
     const c = cur.current;
     const p = reduced ? 0 : progress.current;
     const t = st.clock.getElapsedTime();
-    if (!drag.current.down) drag.current.yaw = THREE.MathUtils.damp(drag.current.yaw, 0, 0.6, d);
-    let ss = 1, sh = 0, k = 1, ry: number;
+    let ry = 0, rx = -pointer.current.y * 0.2, rz = 0, y = 0, k = 1;
     if (variant === "hero") {
-      ry = reduced ? -0.25 : Math.sin(t * 0.45) * 0.28 + pointer.current.x * 0.5 + drag.current.yaw;
+      if (!drag.current.down) drag.current.yaw = THREE.MathUtils.damp(drag.current.yaw, 0, 0.6, d);
+      ry = (reduced ? -0.25 : Math.sin(t * 0.45) * 0.2 + pointer.current.x * 0.45) + drag.current.yaw;
+      rz = reduced ? 0 : Math.sin(window.scrollY * 0.004) * 0.3;
+    } else if (variant === "show") {
+      ry = p * Math.PI * 2 + pointer.current.x * 0.25;
+      const rateT = drag.current.hover ? 2.4 : 1.1;
+      c.rate = THREE.MathUtils.damp(c.rate, rateT, 4, d);
+      phase.current += d * c.rate;
+      const ph = phase.current % 1;
+      const beat = Math.exp(-ph * 9) * Math.sin(Math.min(ph * 9, Math.PI)) + 0.6 * Math.exp(-Math.abs(ph - 0.28) * 22);
+      k = 1 + (reduced ? 0 : 0.07 * beat);
     } else {
-      ss = 1 - ease(clamp((p - 0.28) / 0.22));
-      sh = ease(clamp((p - 0.42) / 0.22));
-      k = 0.9 + 0.18 * Math.sin(clamp(p) * Math.PI);
-      ry = p * Math.PI * 2 + pointer.current.x * 0.3;
+      ry = -0.4 + p * Math.PI * 1.3 + pointer.current.x * 0.15;
+      y = drag.current.hover ? 0.25 : 0;
+      rx = -0.1;
     }
-    const rx = -pointer.current.y * 0.25;
     c.ry = THREE.MathUtils.damp(c.ry, ry, 4, d);
     c.rx = THREE.MathUtils.damp(c.rx, rx, 4, d);
-    c.ss = THREE.MathUtils.damp(c.ss, ss, 5, d);
-    c.sh = THREE.MathUtils.damp(c.sh, sh, 5, d);
-    c.k = THREE.MathUtils.damp(c.k, k, 5, d);
-    if (root.current) {
-      root.current.rotation.set(c.rx, c.ry, 0);
-      root.current.scale.setScalar(c.k);
-    }
-    if (steth.current) {
-      steth.current.visible = c.ss > 0.01;
-      steth.current.scale.setScalar(Math.max(c.ss, 0.0001));
-    }
-    if (heart.current) {
-      heart.current.visible = c.sh > 0.01;
-      heart.current.scale.setScalar(Math.max(c.sh, 0.0001));
+    c.rz = THREE.MathUtils.damp(c.rz, rz, 4, d);
+    c.y = THREE.MathUtils.damp(c.y, y, 5, d);
+    const g = root.current;
+    if (g) {
+      g.rotation.set(c.rx, c.ry, c.rz);
+      g.position.y = c.y;
+      g.scale.setScalar(k);
     }
   });
   return (
-    <Float speed={reduced ? 0 : 1.3} rotationIntensity={0.1} floatIntensity={0.3}>
+    <Float speed={reduced ? 0 : 1.3} rotationIntensity={0.08} floatIntensity={variant === "clinic" ? 0.15 : 0.3}>
       <group ref={root}>
-        <group ref={steth}>
-          <GlbOrFallback url="/models/stethoscope.glb">
-            <ProceduralStethoscope />
-          </GlbOrFallback>
-        </group>
+        {variant === "hero" && (
+          <GlbOrFallback url="/models/stethoscope.glb" size={3.4}><ProceduralStethoscope /></GlbOrFallback>
+        )}
         {variant === "show" && (
-          <group ref={heart}>
-            <GlbOrFallback url="/models/heart.glb">
-              <ProceduralHeart />
-            </GlbOrFallback>
-          </group>
+          <GlbOrFallback url="/models/heart.glb" size={2.8}><ProceduralHeart /></GlbOrFallback>
+        )}
+        {variant === "clinic" && (
+          <GlbOrFallback url="/models/clinic.glb" size={3.2}><ProceduralClinic /></GlbOrFallback>
         )}
       </group>
     </Float>
@@ -79,10 +78,10 @@ function Kick({ reduced }: { reduced: boolean }) {
   return null;
 }
 
-export default function Scene({ variant, progress }: { variant: "hero" | "show"; progress: MutableRefObject<number> }) {
+export default function Scene({ variant, progress }: { variant: Variant; progress: MutableRefObject<number> }) {
   const pointer = useRef({ x: 0, y: 0 });
   const wrap = useRef<HTMLDivElement>(null);
-  const drag = useRef({ yaw: 0, down: false });
+  const drag = useRef({ yaw: 0, down: false, hover: false });
   const lastX = useRef(0);
   const [tabVisible, setTabVisible] = useState(true);
   const [inView, setInView] = useState(true);
@@ -110,7 +109,9 @@ export default function Scene({ variant, progress }: { variant: "hero" | "show";
   return (
     <div
       ref={wrap}
-      className={`h-full w-full ${variant === "hero" ? "cursor-grab active:cursor-grabbing" : ""}`}
+      className={`group relative h-full w-full ${variant === "hero" ? "cursor-grab active:cursor-grabbing" : ""}`}
+      onPointerEnter={() => (drag.current.hover = true)}
+      onPointerLeave={() => (drag.current.hover = false)}
       style={{ touchAction: "pan-y" }}
       onPointerDown={(e) => {
         if (variant !== "hero") return;
@@ -148,6 +149,9 @@ export default function Scene({ variant, progress }: { variant: "hero" | "show";
         </Environment>
         <Models variant={variant} progress={progress} pointer={pointer} reduced={reduced} drag={drag} />
       </Canvas>
+      {variant === "clinic" && (
+        <div className="pointer-events-none absolute bottom-[6%] left-1/2 h-8 w-3/5 -translate-x-1/2 rounded-[50%] bg-[#0E2233]/15 blur-xl transition-all duration-500 group-hover:scale-75 group-hover:opacity-50" />
+      )}
     </div>
   );
 }

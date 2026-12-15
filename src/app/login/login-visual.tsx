@@ -1,24 +1,18 @@
 "use client";
 
-import Image from "next/image";
+import dynamic from "next/dynamic";
 import { WaveText } from "@/components/effects/wave-text";
+
+const LoginScene = dynamic(() => import("./login-scene"), { ssr: false });
 
 export function LoginVisual() {
   return (
     <section className="relative hidden p-4 lg:block">
-      <div className="relative h-full min-h-[calc(100svh-2rem)] overflow-hidden rounded-[32px]">
-        <Image
-          src="/images/doctor-portrait.webp"
-          alt="A ShifaCare doctor"
-          fill
-          priority
-          sizes="50vw"
-          className="object-cover object-[center_30%]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-ink/35 via-transparent to-transparent" />
+      <div className="relative h-full min-h-[calc(100svh-2rem)] overflow-hidden rounded-[32px] bg-gradient-to-b from-[#EAF4F8] to-[#F3F7F8]">
+        <LoginScene />
 
-        <div className="absolute top-7 left-8 z-10 flex items-center gap-2.5 text-white">
-          <span className="grid size-10 place-items-center rounded-full bg-white/95 text-primary">
+        <div className="absolute top-7 left-8 z-10 flex items-center gap-2.5 text-ink">
+          <span className="grid size-10 place-items-center rounded-full bg-primary text-white">
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
               <path d="M12 5v14M5 12h14" />
             </svg>

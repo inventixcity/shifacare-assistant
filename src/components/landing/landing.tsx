@@ -17,6 +17,8 @@ import Lenis from "lenis";
 import { WaveText } from "@/components/effects/wave-text";
 import { Button } from "@/components/ui/button";
 import { Highlight } from "@/components/ui/highlight";
+import { Steps } from "./steps";
+import { Doctors } from "./doctors";
 
 const Scene = dynamic(() => import("./scene"), { ssr: false });
 
@@ -49,6 +51,12 @@ const EXAMPLES = [
   "Move my visit to the same time next Monday",
   "bacche ke liye Dr. Amna ka time chahiye",
   "What time is Dr. Nadia free on Thursday?",
+];
+
+const DOC_HOURS = [
+  "Dr. Nadia Rehman: Mon-Fri 10:00-13:00",
+  "Dr. Kashif Mir: Mon, Wed, Fri 15:00-18:00",
+  "Dr. Amna Farooq: Tue, Thu 11:00-14:00",
 ];
 
 const NAV = [
@@ -123,8 +131,8 @@ function Nav() {
         layout
         transition={spring}
         style={{ borderRadius: 9999 }}
-        className={`pointer-events-auto relative mt-3 flex w-full items-center justify-between gap-3 overflow-hidden border border-[rgba(14,34,51,0.1)] bg-white/95 shadow-[0_8px_30px_rgba(14,34,51,0.08)] ${
-          small ? "max-w-3xl py-1.5 pl-4 pr-1.5" : "max-w-5xl py-2.5 pl-5 pr-2.5"
+        className={`pointer-events-auto relative mt-3 flex w-full items-center justify-between gap-3 overflow-hidden border border-[rgba(14,34,51,0.1)] bg-[#FFFFFF] shadow-[0_8px_30px_rgba(14,34,51,0.08)] ${
+          small ? "h-[52px] max-w-3xl pl-4 pr-1.5" : "h-14 max-w-5xl pl-5 pr-2"
         }`}
       >
         <motion.div layout="position">
@@ -137,7 +145,7 @@ function Nav() {
         </motion.div>
         <motion.div layout="position" className="hidden items-center gap-1 md:flex">
           {NAV.map((n) => (
-            <a key={n.id} href={`#${n.id}`} className="group relative rounded-full px-4 py-2 text-sm font-semibold text-[#3B4E5E] transition-colors hover:text-[#0E2233]">
+            <a key={n.id} href={`#${n.id}`} className="group relative whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold text-[#3B4E5E] transition-colors hover:text-[#0E2233]">
               {active === n.id && (
                 <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-[#E8F1F3]" transition={{ type: "spring", stiffness: 380, damping: 30 }} />
               )}
@@ -149,7 +157,7 @@ function Nav() {
           ))}
         </motion.div>
         <motion.div layout="position" className="flex items-center gap-2">
-          <span className="hidden whitespace-nowrap text-xs font-medium text-[#3B4E5E] xl:block">Clinic date <Highlight tone="amber">Tue 15 Dec 2026</Highlight></span>
+          <span className="hidden whitespace-nowrap text-xs font-medium text-[#3B4E5E] min-[1200px]:block">Clinic date <Highlight tone="amber">Tue 15 Dec 2026</Highlight></span>
           <Button asChild variant="secondary" size="sm" className="hidden sm:inline-flex">
             <Link href="/login">Sign in</Link>
           </Button>
@@ -228,6 +236,32 @@ function MobileCaptions({ p }: { p: MotionValue<number> }) {
   );
 }
 
+function CtaSection() {
+  const ref = useRef<HTMLElement>(null);
+  const progress = useRef(0);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  useMotionValueEvent(scrollYProgress, "change", (v) => {
+    progress.current = v;
+  });
+  return (
+    <section id="cta" ref={ref} className={`${container} py-28`}>
+      <div className="grid items-center gap-8 md:grid-cols-2">
+        <Reveal>
+          <h2 className="text-4xl font-extrabold tracking-tight sm:text-6xl">Ready when <Coral>you</Coral> are.</h2>
+          <p className="mt-5 max-w-md text-lg text-[#3B4E5E]">Say what you need. We will check the schedule and ask you to confirm.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button asChild variant="coral" size="lg"><Link href="/login">Open the assistant</Link></Button>
+            <Button asChild variant="secondary" size="lg"><a href="#top">Back to top</a></Button>
+          </div>
+        </Reveal>
+        <div className="h-[340px] sm:h-[420px]">
+          <Scene variant="clinic" progress={progress} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function ParallaxBand() {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
@@ -302,53 +336,9 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="how" className={`${container} py-24`}>
-          <div className="grid items-center gap-8 lg:grid-cols-2">
-            <div>
-              <Reveal>
-                <Eyebrow>How it works</Eyebrow>
-                <h2 className="mt-3 max-w-lg text-4xl font-extrabold tracking-tight sm:text-5xl">Four steps, <Coral>one</Coral> sentence</h2>
-              </Reveal>
-              <div className="mt-8 grid gap-6 sm:grid-cols-2">
-                {STEPS.map((s, i) => (
-                  <Reveal key={s.t} delay={i * 0.07}>
-                    <div className={cardCls}>
-                      <span className="text-3xl font-extrabold text-[#FF7A59]">0{i + 1}</span>
-                      <h3 className="mt-3 text-lg font-bold">{s.t}</h3>
-                      <p className="mt-2 text-[15px] leading-relaxed text-[#3B4E5E]">{s.d}</p>
-                    </div>
-                  </Reveal>
-                ))}
-              </div>
-            </div>
-            <Reveal>
-              <Photo src="hero-phone" alt="A doctor in a white coat using a phone" ratio="aspect-[4/3]" sizes="(min-width:1024px) 45vw, 100vw" />
-            </Reveal>
-          </div>
-        </section>
+        <Steps />
 
-        <section id="doctors" className={`${container} py-24`}>
-          <Reveal>
-            <Eyebrow>Our doctors</Eyebrow>
-            <h2 className="mt-3 max-w-lg text-4xl font-extrabold tracking-tight sm:text-5xl">Three specialists, <Coral>clear</Coral> hours</h2>
-          </Reveal>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {DOCTORS.map((d, i) => (
-              <Reveal key={d.n} delay={i * 0.08}>
-                <div className="group h-full overflow-hidden rounded-[28px] border border-[rgba(14,34,51,0.1)] bg-white shadow-[0_8px_30px_rgba(14,34,51,0.06)]">
-                  <div className="relative aspect-[4/5] overflow-hidden">
-                    <Image src={`/images/${d.img}.webp`} alt={d.n} fill sizes="(min-width:768px) 33vw, 100vw" className="object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]" />
-                  </div>
-                  <div className="p-6">
-                    <h3 className="text-lg font-bold">{d.n}</h3>
-                    <p className="text-sm font-semibold text-[#1D6FB8]">{d.r}</p>
-                    <p className="mt-3 text-sm text-[#3B4E5E]">{d.d} <span className="text-[#1F8F78]">{d.h}</span></p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
+        <Doctors />
 
         <section id="reception" className={`${container} py-24`}>
           <div className="grid items-center gap-8 md:grid-cols-2">
@@ -377,22 +367,38 @@ export function Landing() {
           </div>
         </div>
 
-        <section id="cta" className={`${container} py-32`}>
-          <Reveal className="max-w-xl">
-            <h2 className="text-4xl font-extrabold tracking-tight sm:text-6xl">Ready when <Coral>you</Coral> are.</h2>
-            <p className="mt-5 max-w-md text-lg text-[#3B4E5E]">Say what you need. We will check the schedule and ask you to confirm.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild variant="primary" size="lg"><Link href="/login">Open the assistant</Link></Button>
-              <Button asChild variant="secondary" size="lg"><a href="#top">Back to top</a></Button>
-            </div>
-          </Reveal>
-        </section>
+        <CtaSection />
 
-        <footer className="border-t border-[rgba(14,34,51,0.1)] bg-white px-6 py-8">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-sm text-[#5F7282]">
-            <span className="font-bold text-[#0E2233]">ShifaCare</span>
-            <span>In an emergency call 1122. The assistant never gives medical advice.</span>
-            <span className="text-xs">Photography: Unsplash</span>
+        <footer className="border-t border-[rgba(14,34,51,0.1)] bg-white">
+          <div className={`${container} grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4`}>
+            <div>
+              <p className="text-lg font-extrabold">ShifaCare</p>
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#3B4E5E]">Booking a clinic visit should take one sentence, in the language you think in.</p>
+            </div>
+            <div>
+              <p className="text-sm font-bold">Clinic</p>
+              <ul className="mt-3 space-y-2 text-sm text-[#3B4E5E]">
+                {DOC_HOURS.map((d) => (<li key={d}>{d}</li>))}
+              </ul>
+            </div>
+            <div>
+              <p className="text-sm font-bold">Product</p>
+              <ul className="mt-3 space-y-2 text-sm text-[#3B4E5E]">
+                <li><Link href="/login" className="hover:text-[#1D6FB8]">Assistant</Link></li>
+                <li><Link href="/login" className="hover:text-[#1D6FB8]">Reception</Link></li>
+                <li><a href="#how" className="hover:text-[#1D6FB8]">How it works</a></li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-sm font-bold">Contact</p>
+              <ul className="mt-3 space-y-2 text-sm text-[#3B4E5E]">
+                <li>Islamabad, Pakistan</li>
+                <li>Emergency: call <span className="font-bold text-[#E85D3C]">1122</span></li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-[rgba(14,34,51,0.1)] px-6 py-5">
+            <p className="mx-auto max-w-7xl text-xs text-[#5F7282]">&copy; 2026 ShifaCare Family Clinic &middot; Photography: Unsplash &middot; fictional clinic for a hackathon demo</p>
           </div>
         </footer>
       </main>
