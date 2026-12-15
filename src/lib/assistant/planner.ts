@@ -214,8 +214,12 @@ export async function runAssistant(user: SessionUser, message: string, emit: Emi
       (["en", "roman_urdu"] as Lang[]).flatMap((lg) => (["doctor", "date", "time", "when", "which"] as const).map((w) => R.ask(lg, w))),
     );
     // also continue when the last turn offered slots (the patient may switch doctor or day mid-booking)
-    const asked = !!lastAssistant && (askTexts.has(lastAssistant.content) || lastCard?.type === "options");
-    const continuable = ["unclear", "smalltalk", "book", "check_availability", "reschedule", "cancel"].includes(intent.intent);
+    const askedQuestion = !!lastAssistant && askTexts.has(lastAssistant.content);
+    const asked = askedQuestion || lastCard?.type === "options";
+    // after a direct question any answer continues; after offered slots only a bare answer does (a new request starts fresh)
+    const continuable = askedQuestion
+      ? ["unclear", "smalltalk", "book", "check_availability", "reschedule", "cancel"].includes(intent.intent)
+      : ["unclear", "smalltalk"].includes(intent.intent);
     if (asked && continuable) {
       // prev is newest-first and includes the message just sent; walk the earlier user turns oldest -> newest.
       const earlier = prev.filter((m) => m.role === "user").slice(1, 4).reverse();
