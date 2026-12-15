@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Dialog } from "radix-ui";
 import { Button } from "@/components/ui/button";
-import { clinicParts, fmtDayLong, fmtShort } from "@/lib/clinic/time";
+import { Highlight } from "@/components/ui/highlight";
+import { clinicParts, fmtShort } from "@/lib/clinic/time";
 import type { AppointmentDTO, DoctorDTO, SlotOption } from "@/lib/contracts";
 
 const SPRING = { type: "spring", stiffness: 420, damping: 38 } as const;
 const field =
-  "h-11 w-full cursor-pointer rounded-full border border-line bg-surface px-4 text-sm text-ink outline-none transition-colors hover:bg-surface-2 focus:border-primary disabled:cursor-not-allowed disabled:text-ink-muted";
+  "h-11 w-full rounded-full border border-line bg-surface px-4 text-sm text-ink outline-none transition-colors focus:border-primary";
 
 type Day = { date: string; dayLabel: string; slots: { startAt: string; label: string; state: "free" | "booked" | "past" }[] };
 type Patient = { id: string; name: string; email: string };
@@ -54,12 +55,12 @@ export function AppointmentDialogs({
   onClose: () => void;
   onChanged: (appointmentId?: string) => void;
 }) {
-  const isForm = mode?.type === "new" || mode?.type === "reschedule";
+  const form = mode?.type === "new" || mode?.type === "reschedule" ? mode : null;
   return (
     <>
-      <Shell open={isForm} onClose={onClose} title={mode?.type === "reschedule" ? "Reschedule appointment" : "New appointment"}>
-        {isForm && <Form key={mode.type === "reschedule" ? mode.appt.id : "new"} mode={mode} doctors={doctors} onClose={onClose} onChanged={onChanged} />}
-      </Shell>
+      <Sheet open={!!form} onClose={onClose}>
+        {form && <Form key={form.type === "reschedule" ? form.appt.id : "new"} mode={form} doctors={doctors} onClose={onClose} onChanged={onChanged} />}
+      </Sheet>
       <Shell open={mode?.type === "cancel"} onClose={onClose} title="Cancel this appointment?">
         {mode?.type === "cancel" && <CancelBody appt={mode.appt} onClose={onClose} onChanged={onChanged} />}
       </Shell>
@@ -67,60 +68,103 @@ export function AppointmentDialogs({
   );
 }
 
+function Sheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
+      <AnimatePresence>
+        {open && (
+          <Dialog.Portal forceMount>
+            <Dialog.Overlay asChild forceMount>
+              <motion.div className="fixed inset-0 z-50 bg-ink/30" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            </Dialog.Overlay>
+            <Dialog.Content asChild forceMount aria-describedby={undefined}>
+              <motion.div
+                className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col rounded-l-[56px] bg-surface shadow-[-12px_0_40px_rgba(15,34,51,0.12)]"
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ type: "spring", stiffness: 300, damping: 40 }}
+              >
+                {children}
+              </motion.div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        )}
+      </AnimatePresence>
+    </Dialog.Root>
+  );
+}
+
+const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+const hatch = { backgroundImage: "repeating-linear-gradient(135deg, rgba(15,34,51,0.07) 0 5px, transparent 5px 10px)" };
+
 function Form({
   mode, doctors, onClose, onChanged,
 }: {
-  mode: Exclude<DialogMode, null | { type: "cancel"; appt: AppointmentDTO }>;
+  mode: { type: "new" } | { type: "reschedule"; appt: AppointmentDTO };
   doctors: DoctorDTO[];
   onClose: () => void;
   onChanged: (id?: string) => void;
 }) {
   const resched = mode.type === "reschedule" ? mode.appt : null;
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [q, setQ] = useState("");
   const [patientId, setPatientId] = useState("");
   const [doctorId, setDoctorId] = useState(resched?.doctorId ?? doctors[0]?.id ?? "");
-  const [days, setDays] = useState<Day[]>([]);
+  const [days, setDays] = useState<Day[] | null>(null);
+  const [loadErr, setLoadErr] = useState("");
   const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  const [sel, setSel] = useState<{ startAt: string; time: string } | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; options?: SlotOption[] } | null>(null);
+  const doctor = doctors.find((d) => d.id === doctorId);
+  const currentMs = resched ? new Date(resched.startAt).getTime() : null;
 
   useEffect(() => {
     if (resched) return;
-    fetch("/api/admin/patients").then((r) => r.json()).then((p: Patient[]) => {
-      setPatients(p);
-      setPatientId((cur) => cur || p[0]?.id || "");
-    }).catch(() => {});
+    fetch("/api/admin/patients", { credentials: "same-origin", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((p: Patient[]) => {
+        setPatients(Array.isArray(p) ? p : []);
+        setPatientId((cur) => cur || (Array.isArray(p) ? p[0]?.id : "") || "");
+      })
+      .catch(() => {});
   }, [resched]);
 
-  async function loadDays(keepSelection = false) {
+  async function loadDays(keep = false) {
     if (!doctorId) return;
     try {
-      const r = await fetch(`/api/availability?doctorId=${doctorId}&days=6`, { cache: "no-store" });
-      const j = (await r.json()) as { days: Day[] };
-      setDays(j.days);
-      if (!keepSelection) {
-        setDate(j.days[0]?.date ?? "");
-        setTime("");
+      const r = await fetch(`/api/availability?doctorId=${encodeURIComponent(doctorId)}&days=6`, { credentials: "same-origin", cache: "no-store" });
+      if (!r.ok) throw new Error();
+      const j = (await r.json()) as { days?: Day[] };
+      const list = Array.isArray(j.days) ? j.days : [];
+      setDays(list);
+      setLoadErr("");
+      if (!keep) {
+        const first = resched ? list.find((d) => d.date === clinicParts(new Date(resched.startAt)).date) ?? list[0] : list.find((d) => d.slots.some((x) => x.state === "free")) ?? list[0];
+        setDate(first?.date ?? "");
+        setSel(null);
       }
     } catch {
       setDays([]);
+      setLoadErr("Could not load availability. Please try again.");
     }
   }
   useEffect(() => {
-    setDays([]);
+    setDays(null);
     void loadDays();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doctorId]);
 
-  const free = days.find((d) => d.date === date)?.slots.filter((s) => s.state === "free") ?? [];
+  const day = days?.find((d) => d.date === date);
+  const shownPatients = patients.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
 
-  async function submit(overrideDate?: string, overrideTime?: string) {
-    const d = overrideDate ?? date;
-    const t = overrideTime ?? time;
+  async function submit(o?: { date: string; time: string }) {
+    const d = o?.date ?? date;
+    const t = o?.time ?? sel?.time;
     if (!d || !t || (!resched && !patientId)) {
-      setMsg({ ok: false, text: "Please choose a patient, date and time." });
+      setMsg({ ok: false, text: "Please choose a patient and a time slot." });
       return;
     }
     setBusy(true);
@@ -129,9 +173,10 @@ function Form({
       const res = resched
         ? await fetch(`/api/admin/appointments/${resched.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: d, time: t }) })
         : await fetch("/api/admin/appointments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ patientId, doctorId, date: d, time: t, reason }) });
-      const j = await res.json();
+      const j = await res.json().catch(() => ({}));
       if (!res.ok) {
         setMsg({ ok: false, text: j.error ?? "Something went wrong.", options: j.options });
+        setSel(null);
         void loadDays(true);
         return;
       }
@@ -145,78 +190,155 @@ function Form({
     }
   }
 
-  const label = (t: string) => <span className="mb-1.5 block px-1 text-xs text-ink-muted">{t}</span>;
+  const action = sel ? `${resched ? "Move to" : "Book"} ${fmtShort(new Date(sel.startAt))}` : resched ? "Choose a new time" : "Choose a time";
 
   return (
-    <div className="mt-5 space-y-4">
-      {resched ? (
-        <p className="text-sm text-ink-soft">
-          {resched.patientName} with {resched.doctorName}, currently {fmtShort(new Date(resched.startAt))}.
+    <>
+      <div className="px-8 pb-4 pt-9">
+        <Dialog.Title className="text-xl font-semibold">{resched ? "Reschedule appointment" : "New appointment"}</Dialog.Title>
+        <p className="mt-1 text-sm text-ink-soft">
+          {resched ? (
+            <>
+              {resched.patientName} with {resched.doctorName}, now <Highlight tone="amber">{fmtShort(new Date(resched.startAt))}</Highlight>
+            </>
+          ) : (
+            <>{doctor ? `${doctor.name} · ${doctor.speciality}` : "Pick a patient, doctor and time"}</>
+          )}
         </p>
-      ) : (
-        <label className="block">
-          {label("Patient")}
-          <select className={field} value={patientId} onChange={(e) => setPatientId(e.target.value)}>
-            {patients.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </label>
-      )}
-      {!resched && (
-        <label className="block">
-          {label("Doctor")}
-          <select className={field} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
-            {doctors.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.speciality}</option>)}
-          </select>
-        </label>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          {label("Date")}
-          <select className={field} value={date} onChange={(e) => { setDate(e.target.value); setTime(""); }}>
-            {days.map((d) => <option key={d.date} value={d.date}>{fmtDayLong(d.date)}</option>)}
-          </select>
-        </label>
-        <label className="block">
-          {label("Time")}
-          <select className={field} value={time} onChange={(e) => setTime(e.target.value)}>
-            <option value="">{free.length ? "Choose a time" : "No free slots"}</option>
-            {free.map((s) => {
-              const t = clinicParts(new Date(s.startAt)).time;
-              return <option key={s.startAt} value={t}>{t}</option>;
-            })}
-          </select>
-        </label>
       </div>
-      {!resched && (
-        <label className="block">
-          {label("Reason (optional)")}
-          <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Check-up" />
-        </label>
-      )}
 
-      {msg && (
-        <div className={`rounded-2xl px-4 py-3 text-sm ${msg.ok ? "bg-mint/12 text-mint-deep" : "bg-danger/10 text-danger"}`}>
-          <p>{msg.text}</p>
-          {msg.options && msg.options.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-              {msg.options.map((o) => {
-                const p = clinicParts(new Date(o.startAt));
-                return (
-                  <button key={o.startAt} type="button" className="font-medium underline underline-offset-4 hover:text-ink" onClick={() => void submit(p.date, p.time)}>
-                    {o.label}
+      <div className="flex-1 space-y-7 overflow-y-auto px-8 pb-6">
+        {!resched && (
+          <section>
+            <h3 className="mb-2 text-xs uppercase tracking-wider text-ink-muted">Patient</h3>
+            <input className={field} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patients" />
+            <ul className="mt-2 space-y-1">
+              {shownPatients.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => setPatientId(p.id)}
+                    className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm transition-colors ${patientId === p.id ? "bg-primary text-white" : "hover:bg-surface-2"}`}
+                  >
+                    <span className={`flex size-8 items-center justify-center rounded-full text-xs font-semibold ${patientId === p.id ? "bg-white/20" : "bg-primary/10 text-primary-deep"}`}>{initials(p.name)}</span>
+                    <span className="flex-1">{p.name}</span>
                   </button>
+                </li>
+              ))}
+              {patients.length > 0 && shownPatients.length === 0 && <li className="px-3 py-2 text-sm text-ink-muted">No match.</li>}
+            </ul>
+          </section>
+        )}
+
+        {!resched && (
+          <section>
+            <h3 className="mb-2 text-xs uppercase tracking-wider text-ink-muted">Doctor</h3>
+            <div className="flex flex-wrap gap-1 rounded-full bg-surface-2 p-1">
+              {doctors.map((d) => (
+                <button key={d.id} type="button" onClick={() => setDoctorId(d.id)} className={`relative rounded-full px-3.5 py-2 text-sm transition-colors ${doctorId === d.id ? "text-white" : "text-ink-soft hover:text-ink"}`}>
+                  {doctorId === d.id && <motion.span layoutId="dlg-doc" className="absolute inset-0 rounded-full bg-primary" transition={SPRING} />}
+                  <span className="relative">{d.name.replace("Dr. ", "")}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section>
+          <h3 className="mb-2 text-xs uppercase tracking-wider text-ink-muted">Day</h3>
+          {days === null && <p className="text-sm text-ink-muted">Checking availability…</p>}
+          {loadErr && <p className="text-sm text-danger">{loadErr}</p>}
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {(days ?? []).map((d) => {
+              const n = d.slots.filter((x) => x.state === "free").length;
+              const active = d.date === date;
+              const [wd, dn] = [d.dayLabel.split(" ")[0].slice(0, 3), Number(d.date.split("-")[2])];
+              return (
+                <button key={d.date} type="button" onClick={() => { setDate(d.date); setSel(null); }} className={`relative flex min-w-[68px] flex-col items-center rounded-3xl px-3 py-3 transition-colors ${active ? "text-white" : "bg-surface-2/70 text-ink hover:bg-surface-2"}`}>
+                  {active && <motion.span layoutId="dlg-day" className="absolute inset-0 rounded-3xl bg-primary" transition={SPRING} />}
+                  <span className="relative text-xs opacity-80">{wd}</span>
+                  <span className="relative text-xl font-semibold">{dn}</span>
+                  <span className={`relative text-[11px] ${active ? "text-white/85" : "text-mint-deep"}`}>{n} free</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section>
+          <h3 className="mb-2 text-xs uppercase tracking-wider text-ink-muted">Time</h3>
+          {day && day.slots.length > 0 ? (
+            <div className="grid grid-cols-3 gap-2">
+              {day.slots.map((sl) => {
+                const t = clinicParts(new Date(sl.startAt)).time;
+                const isCurrent = currentMs !== null && new Date(sl.startAt).getTime() === currentMs;
+                const chosen = sel?.startAt === sl.startAt;
+                if (isCurrent)
+                  return (
+                    <div key={sl.startAt} className="rounded-2xl border border-coral px-2 py-2 text-center text-sm text-coral-deep">
+                      {t}<span className="block text-[11px]">Current</span>
+                    </div>
+                  );
+                if (sl.state === "free")
+                  return (
+                    <button
+                      key={sl.startAt}
+                      type="button"
+                      onClick={() => setSel({ startAt: sl.startAt, time: t })}
+                      className={`rounded-2xl border px-2 py-2 text-center text-sm transition-colors ${chosen ? "border-primary bg-primary text-white" : "border-mint text-mint-deep hover:bg-mint/10"}`}
+                    >
+                      {t}<span className="block text-[11px] opacity-0">.</span>
+                    </button>
+                  );
+                if (sl.state === "booked")
+                  return (
+                    <div key={sl.startAt} style={hatch} className="rounded-2xl border border-line/60 px-2 py-2 text-center text-sm text-ink-muted">
+                      {t}<span className="block text-[11px]">Booked</span>
+                    </div>
+                  );
+                return (
+                  <div key={sl.startAt} className="rounded-2xl border border-line/40 px-2 py-2 text-center text-sm text-ink-muted/50">
+                    {t}<span className="block text-[11px] opacity-0">.</span>
+                  </div>
                 );
               })}
             </div>
+          ) : (
+            days && !loadErr && <p className="text-sm text-ink-muted">No slots on this day.</p>
           )}
-        </div>
-      )}
+        </section>
 
-      <div className="flex justify-end gap-2 pt-1">
-        <Button variant="secondary" size="sm" onClick={onClose} disabled={busy}>Close</Button>
-        <Button size="sm" onClick={() => void submit()} loading={busy}>{resched ? "Reschedule" : "Book appointment"}</Button>
+        {!resched && (
+          <section>
+            <h3 className="mb-2 text-xs uppercase tracking-wider text-ink-muted">Reason (optional)</h3>
+            <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Check-up" />
+          </section>
+        )}
+
+        {msg && (
+          <div className={`rounded-3xl px-4 py-3 text-sm ${msg.ok ? "bg-mint/12 text-mint-deep" : "bg-danger/10 text-danger"}`}>
+            <p>{msg.text}</p>
+            {msg.options && msg.options.length > 0 && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {msg.options.map((o) => {
+                  const p = clinicParts(new Date(o.startAt));
+                  return (
+                    <button key={o.startAt} type="button" onClick={() => void submit({ date: p.date, time: p.time })} className="rounded-2xl border border-mint bg-surface px-2 py-2 text-sm text-mint-deep transition-colors hover:bg-mint/10">
+                      {o.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-    </div>
+
+      <div className="flex items-center justify-between gap-3 border-t border-line/50 bg-surface px-8 py-5">
+        <Button variant="ghost" size="sm" onClick={onClose} disabled={busy}>Close</Button>
+        <Button size="md" onClick={() => void submit()} loading={busy} disabled={!sel}>{action}</Button>
+      </div>
+    </>
   );
 }
 

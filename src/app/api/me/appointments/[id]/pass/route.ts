@@ -89,43 +89,43 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   page.drawText("Appointment pass", { x: 88, y: H - 84, size: 24, font: bold, color: white });
   spaced("CONFIRMED", W - 32, H - 40, 8, bold, coral, 1.6, true);
 
-  // ticket card
-  const cardTop = H - 144, cardBottom = 40, perf = 200;
-  rr(32, H - cardTop, W - 64, cardTop - cardBottom, 16, white, line);
+  // ticket card (absolute y; all blocks verified non-overlapping)
+  const cardTop = H - 144, cardBottom = 56, perf = 200;
+  rr(32, cardTop, W - 64, cardTop - cardBottom, 16, white, line);
   const label = (t: string, y: number) => spaced(t.toUpperCase(), 56, y, 7.5, bold, muted, 1.2);
-  label("Patient", cardTop - 32);
-  page.drawText(row.patientName, { x: 56, y: cardTop - 60, size: 22, font: bold, color: ink });
-  label("Doctor", cardTop - 96);
-  page.drawText(row.doctorName, { x: 56, y: cardTop - 116, size: 14, font: bold, color: ink });
-  page.drawText(row.speciality, { x: 56, y: cardTop - 132, size: 10, font: reg, color: muted });
-  page.drawRectangle({ x: 56, y: cardTop - 148, width: 48, height: 3, color: mint });
-  label("Date", cardTop - 168);
-  page.drawText(longDate, { x: 56, y: cardTop - 188, size: 15, font: bold, color: ink });
-  label("Time", cardTop - 216);
-  page.drawText(`${p.time} - ${end.time}`, { x: 56, y: cardTop - 248, size: 30, font: bold, color: ocean });
+  label("Patient", 419);
+  page.drawText(row.patientName, { x: 56, y: 392, size: 22, font: bold, color: ink });
+  label("Doctor", 360);
+  page.drawText(row.doctorName, { x: 56, y: 342, size: 14, font: bold, color: ink });
+  page.drawText(row.speciality, { x: 56, y: 326, size: 10, font: reg, color: muted });
+  page.drawRectangle({ x: 56, y: 308, width: 48, height: 3, color: mint });
+  label("Date", 292);
+  page.drawText(longDate, { x: 56, y: 274, size: 15, font: bold, color: ink });
+  label("Time", 254);
+  page.drawText(`${p.time} - ${end.time}`, { x: 56, y: 226, size: 30, font: bold, color: ocean });
 
-  // perforation
+  // perforation (28pt below the time block)
   for (let x = 48; x < W - 48; x += 10) page.drawLine({ start: { x, y: perf }, end: { x: x + 5, y: perf }, thickness: 1, color: hex("#B9C8CC") });
   page.drawCircle({ x: 32, y: perf, size: 11, color: bg, borderColor: line, borderWidth: 1 });
   page.drawCircle({ x: W - 32, y: perf, size: 11, color: bg, borderColor: line, borderWidth: 1 });
   page.drawRectangle({ x: 20, y: perf - 12, width: 12, height: 24, color: bg });
   page.drawRectangle({ x: W - 32, y: perf - 12, width: 12, height: 24, color: bg });
 
-  // stub
-  page.drawText("Please arrive 10 minutes early.", { x: 56, y: 168, size: 10.5, font: bold, color: ink });
+  // stub: y 56..200
+  page.drawText("Please arrive 10 minutes early.", { x: 56, y: 166, size: 10.5, font: bold, color: ink });
   page.drawText("12 Jinnah Avenue, Blue Area, Islamabad", { x: 56, y: 152, size: 8.5, font: reg, color: muted });
-  label("Booking reference", 120);
-  page.drawText(row.id.slice(0, 8).toUpperCase(), { x: 56, y: 98, size: 18, font: bold, color: ink });
-  page.drawText(`Issued ${fmtClinicDate()}`, { x: 56, y: 72, size: 8.5, font: reg, color: muted });
+  label("Booking reference", 126);
+  page.drawText(row.id.slice(0, 8).toUpperCase(), { x: 56, y: 104, size: 18, font: bold, color: ink });
+  page.drawText(`Issued ${fmtClinicDate()}`, { x: 56, y: 82, size: 8.5, font: reg, color: muted });
 
   const qr = await pdf.embedPng(qrPng);
-  const qx = W - 56 - 80;
-  page.drawImage(qr, { x: qx, y: 108, width: 80, height: 80 });
-  page.drawText("Scan to verify", { x: qx, y: 96, size: 8, font: bold, color: ink });
-  page.drawText("at reception", { x: qx, y: 86, size: 8, font: reg, color: muted });
-  page.drawText(`${new URL(origin).host}/verify/${row.id.slice(0, 8)}`, { x: qx - 8, y: 72, size: 6, font: reg, color: muted });
+  const qx = W - 56 - 96;
+  page.drawImage(qr, { x: qx, y: 88, width: 96, height: 96 });
+  page.drawText("Scan to verify", { x: qx + (96 - bold.widthOfTextAtSize("Scan to verify", 8)) / 2, y: 76, size: 8, font: bold, color: ink });
+  page.drawText("at reception", { x: qx + (96 - reg.widthOfTextAtSize("at reception", 8)) / 2, y: 66, size: 8, font: reg, color: muted });
 
-  page.drawText("In an emergency call 1122", { x: 32, y: 18, size: 9, font: bold, color: hex("#D64545") });
+  // footer (below the card, 32pt bottom margin)
+  page.drawText("In an emergency call 1122", { x: 32, y: 32, size: 9, font: bold, color: hex("#D64545") });
 
   const bytes = await pdf.save();
   const first = row.patientName.split(" ")[0].replace(/[^A-Za-z0-9]/g, "");
