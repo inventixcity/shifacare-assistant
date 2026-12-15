@@ -1,0 +1,30 @@
+INFINITY HACK - SUBMISSION
+==========================
+
+Team ID:            <TEAM_ID>
+Team name:          <TEAM_NAME>
+University:         COMSATS University Lahore
+Project:            ShifaCare Assistant (AI Clinic Booking Assistant)
+
+Team members:
+  1. <NAME> - <ROLE> - <EMAIL>
+  2. <NAME> - <ROLE> - <EMAIL>
+  3. <NAME> - <ROLE> - <EMAIL>
+  4. <NAME> - <ROLE> - <EMAIL>
+
+Live link:          <https://YOUR-LIVE-URL>
+Demo video (<=3m):  <https://VIDEO-LINK>
+Repository:         <https://github.com/ORG/REPO>
+
+Demo logins (password for all: Demo123!)
+  reception@shifacare.example   Reception (admin)
+  bilal@shifacare.example       Patient
+  usama@shifacare.example       Patient
+  rabia@shifacare.example       Patient
+  hira@shifacare.example        Patient
+  nadia@ / kashif@ / amna@shifacare.example   Doctors
+
+Notes for judges:
+  - Clinic date is fixed to Tuesday 15 December 2026 (CLINIC_TODAY).
+  - Press "Reset demo data" on the reception screen before testing.
+  - Pitch deck: <LIVE_URL>/pitch
