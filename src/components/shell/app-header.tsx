@@ -9,7 +9,7 @@ import type { SessionUser } from "@/lib/contracts";
 import { ClinicDate } from "./clinic-date";
 
 const roleLinks: Record<string, { label: string; id: string }[]> = {
-  PATIENT: [{ label: "Assistant", id: "assistant" }, { label: "Appointments", id: "appointments" }],
+  PATIENT: [],
   RECEPTION: [{ label: "Appointments", id: "appointments" }, { label: "Schedule", id: "schedule" }, { label: "History", id: "history" }, { label: "Proof", id: "proof" }],
   DOCTOR: [{ label: "My schedule", id: "schedule" }],
 };

@@ -135,6 +135,14 @@ export async function understand(inp: UnderstandInput): Promise<UnderstandResult
   if (detectEmergency(message)) return { intent: { ...rules(), intent: "emergency" }, source: "rules" };
   if (detectInjection(message)) return { intent: { ...rules(), intent: "privacy_violation" }, source: "rules" };
 
+  // Fast path: when the deterministic parser is confident, answer at once so the patient never waits on a
+  // slow model. The language model is used for the phrasing the parser cannot place.
+  const quick = rules();
+  const confident =
+    ["confirm", "decline", "cancel", "list_appointments", "list_doctors"].includes(quick.intent) ||
+    (["book", "reschedule", "check_availability"].includes(quick.intent) && (quick.date !== null || quick.time !== null || quick.sameTime));
+  if (confident) return { intent: quick, source: "rules" };
+
   try {
     const history = inp.history.slice(-10).map((h) => ({ role: h.role, content: h.content }));
     const { data, provider } = await callLLMJson({

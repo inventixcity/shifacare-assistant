@@ -209,7 +209,7 @@ function Showcase() {
             <Caption p={scrollYProgress} a={0.5} b={1.01} side="l" t={SAFETY[2].t} d={SAFETY[2].d} />
           </div>
           <div className="order-1 min-h-0 lg:order-2">
-            <Scene variant="show" progress={progress} />
+            <div data-model-slot="heart" className="h-full max-h-[460px] min-h-[240px] w-full" aria-hidden />
           </div>
           <div className="relative order-3 min-h-0">
             <div className="lg:hidden">
@@ -255,7 +255,7 @@ function CtaSection() {
           </div>
         </Reveal>
         <div className="h-[340px] sm:h-[420px]">
-          <Scene variant="clinic" progress={progress} />
+          <div data-model-slot="clinic" className="h-full w-full" aria-hidden />
         </div>
       </div>
     </section>
@@ -296,6 +296,7 @@ export function Landing() {
 `}</style>
 
       <Nav />
+      <Scene />
 
       <main>
         <section id="top" className="landing-hero relative">
@@ -313,7 +314,7 @@ export function Landing() {
             className="min-h-[100svh]"
           />
           <div className="absolute right-[4.5vw] top-[92px] z-10 hidden h-[min(34vh,270px)] w-[24vw] max-w-[360px] lg:block">
-            <Scene variant="hero" progress={heroProgress} />
+            <div data-model-slot="stethoscope" className="h-full w-full" aria-hidden />
           </div>
           <div className="pointer-events-none absolute bottom-[110px] left-[clamp(24px,4.5vw,80px)] z-10 flex flex-col items-start gap-4">
             <motion.p

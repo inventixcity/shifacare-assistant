@@ -1,6 +1,6 @@
 "use client";
 
-import { Center, Environment, PresentationControls, useGLTF } from "@react-three/drei";
+import { Center, PresentationControls, useGLTF } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Component, type ReactNode, Suspense, useRef, useState } from "react";
 import type { Group, PointLight } from "three";
@@ -76,11 +76,12 @@ export default function LoginScene() {
         onPointerLeave={() => setHovered(false)}
       >
         <Canvas dpr={[1, 1.5]} gl={{ alpha: true, antialias: true }} camera={{ position: [0, 0, 6], fov: 38 }}>
-          <ambientLight intensity={0.9} />
-          <directionalLight position={[2, 4, 4]} intensity={1.6} />
+          <ambientLight intensity={1.1} />
+          <hemisphereLight args={["#ffffff", "#cfe3ea", 1.2]} />
+          <directionalLight position={[2, 4, 4]} intensity={2.2} />
+          <directionalLight position={[-3, -2, 2]} intensity={0.8} color="#ffd9cc" />
           <Suspense fallback={null}>
             <Heart hovered={hovered} />
-            <Environment preset="city" />
           </Suspense>
         </Canvas>
       </div>

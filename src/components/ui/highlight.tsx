@@ -38,13 +38,14 @@ export function Highlight({ children, tone = "amber", className }: { children: R
 
   return (
     <span
-      className={cn("relative inline-block whitespace-nowrap px-[0.12em]", className)}
+      className={cn("relative isolate inline-block whitespace-nowrap px-[0.12em] leading-[1.15]", className)}
       onMouseEnter={() => !reduce && setPass((p) => p + 1)}
     >
       <svg
         key={pass}
         aria-hidden="true"
-        className="pointer-events-none absolute -left-[0.18em] -right-[0.18em] top-[14%] -z-0 h-[84%] w-[calc(100%+0.36em)] overflow-visible mix-blend-multiply"
+        className="pointer-events-none absolute overflow-visible mix-blend-multiply"
+        style={{ left: "-0.16em", top: "0.12em", width: "calc(100% + 0.32em)", height: "1.02em" }}
         viewBox="0 0 100 24"
         preserveAspectRatio="none"
       >
@@ -77,7 +78,7 @@ export function Highlight({ children, tone = "amber", className }: { children: R
           {...draw(0.55, 0.5)}
         />
       </svg>
-      <span className="relative">{children}</span>
+      <span className="relative z-[1]">{children}</span>
     </span>
   );
 }

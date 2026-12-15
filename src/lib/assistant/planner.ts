@@ -106,7 +106,7 @@ async function reasonReply(l: Lang, doctor: DoctorDTO, date: string, time: strin
 
 async function step(emit: Emit, text: string) {
   emit({ type: "status", text });
-  await sleep(350);
+  await sleep(120);
 }
 
 async function makeProposal(user: SessionUser, p: { kind: "BOOK" | "RESCHEDULE" | "CANCEL"; appointmentId: string | null; doctor: DoctorDTO; oldStart: Date | null; newStart: Date | null }, l: Lang): Promise<Reply> {
